@@ -7,6 +7,7 @@ import { NavigationExtras } from './components/NavigationExtras'
 import { OcrActivity } from './components/OcrActivity'
 import { ProductExperience } from './components/ProductExperience'
 import { WorkbenchInteractions } from './components/WorkbenchInteractions'
+import { ToolPane } from './components/ToolPane'
 import './acrobat-polish.css'
 import './all-tools.css'
 import './ocr.css'
@@ -208,6 +209,7 @@ createRoot(document.getElementById('root')!).render(
     <OcrActivity />
     <ProductExperience />
     <WorkbenchInteractions />
+    <ToolPane />
   </StrictMode>,
 )
 

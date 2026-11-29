@@ -1,0 +1,49 @@
+/* Persistent Tools pane: reserves space on the right edge of the workbench (desktop). */
+.tool-pane { display: none; }
+
+@media (min-width: 901px) {
+  body.pdf-product-editor .forge-editor-workbench[data-tool-pane] { --pane-w: 48px; position: relative; padding-right: var(--pane-w); }
+  body.pdf-product-editor .forge-editor-workbench[data-tool-pane="open"] { --pane-w: 236px; }
+
+  .tool-pane {
+    display: flex; flex-direction: column;
+    position: absolute; top: 0; right: 0; bottom: 0; width: var(--pane-w); z-index: 46;
+    background: var(--ui-chrome); border-left: 1px solid var(--ui-line); color: var(--ui-text);
+    font-family: var(--ui-font);
+  }
+  .tool-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--ui-line); }
+  .tool-pane.is-rail .tool-pane-head { justify-content: center; padding: 0; }
+  .tool-pane-head strong { font-size: 14px; font-weight: 600; }
+  .tool-pane-toggle { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ui-muted); cursor: pointer; }
+  .tool-pane-toggle:hover { background: var(--ui-hover); color: var(--ui-text); }
+
+  .tool-pane-search { display: flex; align-items: center; gap: 8px; margin: 10px 10px 4px; padding: 0 10px; height: 34px; border: 1px solid var(--ui-line-strong); border-radius: 6px; background: var(--ui-raised); color: var(--ui-faint); }
+  .tool-pane-search input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; color: var(--ui-text) !important; font-size: 13px; outline: none; padding: 0; }
+
+  .tool-pane-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 14px; }
+  .tool-pane.is-rail .tool-pane-scroll { padding: 6px 4px 14px; display: flex; flex-direction: column; align-items: center; }
+  .tool-pane-section h3 { margin: 14px 6px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-faint); }
+  .tool-pane-section hr { width: 24px; margin: 8px auto; border: 0; border-top: 1px solid var(--ui-line); }
+  .tool-pane-item {
+    width: 100%; min-height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--ui-text); font: 500 13px/1.2 var(--ui-font); text-align: left; cursor: pointer;
+  }
+  .tool-pane.is-rail .tool-pane-item { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .tool-pane-item svg { flex: none; color: var(--ui-muted); }
+  .tool-pane-item:hover { background: var(--ui-hover); }
+  .tool-pane-item:hover svg { color: var(--ui-text); }
+  .tool-pane-item.active { background: var(--ui-accent-soft); color: var(--ui-accent-deep); }
+  .tool-pane-item.active svg { color: var(--ui-accent-deep); }
+  .tool-pane-item:focus-visible, .tool-pane-toggle:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  /* Rail tooltips (no title attributes: tests and the app locate tools by title) */
+  .tool-pane.is-rail [data-tip]:hover::after, .tool-pane.is-rail [data-tip]:focus-visible::after {
+    content: attr(data-tip); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+    padding: 5px 9px; border-radius: 6px; background: var(--ui-text); color: var(--ui-bg); font: 500 12px/1 var(--ui-font); white-space: nowrap; pointer-events: none; z-index: 60;
+  }
+  .tool-pane.is-rail .tool-pane-item, .tool-pane.is-rail .tool-pane-toggle { position: relative; }
+  .tool-pane-empty { margin: 16px 8px; color: var(--ui-muted); font-size: 13px; }
+
+  /* The properties drawer (narrow desktop) must sit beside the pane, not under it. */
+  body.pdf-product-editor .forge-editor-workbench.inspector-open > .right-panel,
+  body.pdf-product-editor .forge-editor-workbench.inspector-open > .forge-inspector { right: var(--pane-w, 0px) !important; }
+}
