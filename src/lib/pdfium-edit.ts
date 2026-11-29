@@ -2,7 +2,7 @@ import pdfiumWasmUrl from '@hyzyla/pdfium/pdfium.wasm?url'
 import type { NativeTextSelection } from '../types'
 import { expandWasmFunctionTable } from './wasm-table'
 import { patchTextInContentStream, type TextPatchInfo } from './content-stream-edit'
-import { DAMAGE_THRESHOLD, changedOutside, type NormRect } from './render-compare'
+import { DAMAGE_THRESHOLD, changedOutside, type NormRect, type UserRect } from './render-compare'
 
 type PdfiumRuntime = {
   HEAPU8: Uint8Array
@@ -660,6 +660,14 @@ function editedRegion(selection: NativeTextSelection, newLength: number): NormRe
   return { x: selection.x, y: selection.y, width: Math.min(1 - selection.x, selection.width * grow), height: selection.height }
 }
 
+/** The area an edit may change, in user space: the old line plus room for longer replacement text. */
+function editedUserRegion(info: TextPatchInfo, oldLength: number, newLength: number): UserRect {
+  const grow = Math.max(1, newLength / Math.max(1, oldLength)) * 1.25
+  const { left, bottom, right, top } = info.bounds
+  const extra = Math.max(right - left, top - bottom) * (grow - 1)
+  return { left: left - 2, bottom: bottom - 2, right: right + 2 + extra, top: top + 2 + extra }
+}
+
 /**
  * Everything the content-stream patcher needs to know about the selected line, read from PDFium:
  * which top-level text objects it is (by order on the page), how many glyph codes each has, and
@@ -742,7 +750,12 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
         )
         const ordinals = objects.map((object) => ordinalOf.get(object))
         if (ordinals.some((value) => value === undefined)) throw new Error('The selected text could not be matched to the page content.')
+        const union = objects.reduce((acc, object) => {
+          const box = boxes.get(object)
+          return box ? { left: Math.min(acc.left, box.l), bottom: Math.min(acc.bottom, box.b), right: Math.max(acc.right, box.r), top: Math.max(acc.top, box.t) } : acc
+        }, { left: Infinity, bottom: Infinity, right: -Infinity, top: -Infinity })
         return {
+          bounds: union,
           ordinals: ordinals as number[],
           charCounts: objects.map((object) => counts.get(object) || 0),
           topLevelTextCount: ordinal,
@@ -766,14 +779,15 @@ export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, select
   const region = editedRegion(selection, nextText.length)
   // Text inside a Form XObject cannot be saved by PDFium's page rewrite; patch the stream directly.
   const first = await inspectTextForPatch(bytes, selection).catch(() => null)
+  const guardRegion: Array<NormRect | UserRect> = [first ? editedUserRegion(first, selection.text.length, nextText.length) : region]
   if (!first || first.containerPath.length === 0) {
     const direct = await replaceNativeTextObjectUnchecked(bytes, selection, nextText)
-    if (await changedOutside(bytes, direct.bytes, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+    if (await changedOutside(bytes, direct.bytes, selection.page, guardRegion) <= DAMAGE_THRESHOLD) return direct
   }
 
   const info = first ?? await inspectTextForPatch(bytes, selection)
   const patched = await patchTextInContentStream(bytes, selection.page, info, nextText)
-  if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
+  if (await changedOutside(bytes, patched, selection.page, [editedUserRegion(info, selection.text.length, nextText.length)]) > DAMAGE_THRESHOLD) {
     throw new Error('This page could not be edited without changing other content, so nothing was changed.')
   }
   return { bytes: patched, notice: `Text updated. This page has gradients or transparency, so the line was rewritten in ${info.standardFont.replace('-', ' ')} to keep everything else exactly as it was.` }
@@ -782,14 +796,15 @@ export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, select
 export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
   const region = editedRegion(selection, selection.text.length)
   const first = await inspectTextForPatch(bytes, selection).catch(() => null)
+  const guardRegion: Array<NormRect | UserRect> = [first ? editedUserRegion(first, selection.text.length, selection.text.length) : region]
   if (!first || first.containerPath.length === 0) {
     const direct = await deleteNativeTextObjectUnchecked(bytes, selection)
-    if (await changedOutside(bytes, direct, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+    if (await changedOutside(bytes, direct, selection.page, guardRegion) <= DAMAGE_THRESHOLD) return direct
   }
 
   const info = first ?? await inspectTextForPatch(bytes, selection)
   const patched = await patchTextInContentStream(bytes, selection.page, info, null)
-  if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
+  if (await changedOutside(bytes, patched, selection.page, [editedUserRegion(info, selection.text.length, selection.text.length)]) > DAMAGE_THRESHOLD) {
     throw new Error('This page could not be edited without changing other content, so nothing was changed.')
   }
   return patched

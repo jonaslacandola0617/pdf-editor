@@ -948,6 +948,15 @@ export default function App() {
     }
   }, [bytes, name, prepareFinalPdf])
 
+  // Edits can take a moment (PDFium + the safety render check). Export and Save must use the finished result.
+  const exportRef = useRef(exportPdf)
+  exportRef.current = exportPdf
+  const exportWhenIdle = async () => {
+    await structureOpRef.current
+    await new Promise((resolve) => window.setTimeout(resolve, 120)) // let the edited file commit to state
+    void exportRef.current()
+  }
+
   const saveToLibrary = async () => {
     if (!bytes || !activeId) return
     setSaveState('saving')
@@ -1095,7 +1104,7 @@ export default function App() {
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
-        void exportPdf()
+        void exportWhenIdle()
         return
       }
       if (typing) return
@@ -1391,7 +1400,7 @@ export default function App() {
           <button className="icon-btn" title="Redo" disabled={!future.length} onClick={redo}><Redo2 /></button>
           <span className="divider" />
           <button className="soft-btn" onClick={() => void saveToLibrary()}><Save /> Save</button>
-          <button className="primary" onClick={() => void exportPdf()}><Download /> Export PDF</button>
+          <button className="primary" onClick={() => void exportWhenIdle()}><Download /> Export PDF</button>
           <button className="icon-btn" title="Close document" onClick={closeDocument}><X /></button>
         </div>
       </header>
