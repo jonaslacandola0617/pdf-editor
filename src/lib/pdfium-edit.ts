@@ -27,6 +27,25 @@ type PdfiumRuntime = {
   _FPDFTextObj_GetText: (object: number, textPage: number, buffer: number, length: number) => number
   _FPDFTextObj_GetFontSize?: (object: number) => number
   _FPDFText_SetText: (object: number, text: number) => number
+  _FPDFPage_InsertObject: (page: number, object: number) => void
+  _FPDFPageObj_CreateTextObj: (document: number, font: number, fontSize: number) => number
+  _FPDFTextObj_GetTextRenderMode: (object: number) => number
+  _FPDFTextObj_SetTextRenderMode: (object: number, mode: number) => number
+  _FPDFText_GetCharBox: (textPage: number, index: number, left: number, right: number, bottom: number, top: number) => number
+  _FPDFText_GetCharOrigin: (textPage: number, index: number, x: number, y: number) => number
+  _FPDFText_IsGenerated: (textPage: number, index: number) => number
+  _FPDFText_GetBoundedText: (textPage: number, left: number, top: number, right: number, bottom: number, buffer: number, length: number) => number
+  _FPDFPageObj_NewTextObj: (document: number, font: number, fontSize: number) => number
+  _FPDFPageObj_GetMatrix: (object: number, matrix: number) => number
+  _FPDFPageObj_SetMatrix: (object: number, matrix: number) => number
+  _FPDFPageObj_Transform: (object: number, a: number, b: number, c: number, d: number, e: number, f: number) => void
+  _FPDFPageObj_GetFillColor: (object: number, r: number, g: number, b: number, a: number) => number
+  _FPDFPageObj_SetFillColor: (object: number, r: number, g: number, b: number, a: number) => number
+  _FPDFTextObj_GetFont: (object: number) => number
+  _FPDFFont_GetBaseFontName: (font: number, buffer: number, length: number) => number
+  _FPDFFont_GetFlags: (font: number) => number
+  _FPDFFont_GetWeight: (font: number) => number
+  _FPDFFont_GetItalicAngle: (font: number, angle: number) => number
   _FPDFPage_GenerateContent: (page: number) => number
   _FPDF_SaveAsCopy: (document: number, writer: number, flags: number) => number
 }
@@ -376,9 +395,61 @@ function savePdfiumDocument(module: PdfiumRuntime, documentIdx: number) {
   return output.buffer
 }
 
-export async function replaceNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<ArrayBuffer> {
+export type NativeTextReplaceResult = { bytes: ArrayBuffer; notice?: string }
+
+function writeAscii(module: PdfiumRuntime, value: string) {
+  const ptr = module.wasmExports.malloc(value.length + 1)
+  for (let i = 0; i < value.length; i++) module.HEAPU8[ptr + i] = value.charCodeAt(i) & 0x7f
+  module.HEAPU8[ptr + value.length] = 0
+  return ptr
+}
+
+function readFontBaseName(module: PdfiumRuntime, font: number) {
+  const length = module._FPDFFont_GetBaseFontName(font, 0, 0)
+  if (!length || length > 512) return ''
+  const ptr = module.wasmExports.malloc(length)
+  try {
+    const written = module._FPDFFont_GetBaseFontName(font, ptr, length)
+    return written ? new TextDecoder('latin1').decode(module.HEAPU8.slice(ptr, ptr + Math.max(0, written - 1))) : ''
+  } finally { module.wasmExports.free(ptr) }
+}
+
+/** Pick the closest built-in PDF font (Times / Helvetica / Courier, with weight and slant). */
+export function chooseStandardFont(baseName: string, flags: number, weight: number, italicAngle: number) {
+  const name = baseName.replace(/^[A-Z]{6}\+/, '')
+  const mono = (flags & 1) !== 0 || /mono|courier|consolas|menlo|typewriter/i.test(name)
+  const sans = /sans|arial|helvet|calibri|verdana|tahoma|inter|roboto|gothic|segoe/i.test(name)
+  const serif = !mono && (!sans && ((flags & 2) !== 0 || /serif|times|georgia|garamond|roman|minion|cambria|palatino|book/i.test(name)))
+  const bold = weight >= 600 || (flags & 0x40000) !== 0 || /bold|black|heavy|semibold|demi/i.test(name)
+  const italic = (flags & 64) !== 0 || Math.abs(italicAngle) > 1 || /italic|oblique/i.test(name)
+  if (mono) return `Courier${bold || italic ? '-' : ''}${bold ? 'Bold' : ''}${italic ? 'Oblique' : ''}`
+  if (serif) return bold && italic ? 'Times-BoldItalic' : bold ? 'Times-Bold' : italic ? 'Times-Italic' : 'Times-Roman'
+  return `Helvetica${bold || italic ? '-' : ''}${bold ? 'Bold' : ''}${italic ? 'Oblique' : ''}`
+}
+
+function readCharsOfObject(module: PdfiumRuntime, page: number, object: number) {
+  const textPage = module._FPDFText_LoadPage(page)
+  if (!textPage) return ''
+  try { return readTextObject(module, object, textPage) } finally { module._FPDFText_ClosePage(textPage) }
+}
+
+function sameText(a: string, b: string) {
+  return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Replace an existing text line.
+ *
+ * Embedded fonts are usually subsets that only contain the glyphs the original
+ * document used, and PDFium silently drops characters it cannot encode. We read
+ * the edited line back; if anything was lost we redo the edit with the closest
+ * built-in font (same position, size, colour and transform) so what the user typed
+ * is exactly what is written, and we tell them the font was substituted.
+ */
+export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<NativeTextReplaceResult> {
   if (!nextText.length) throw new Error('Use Delete text line to remove this text completely.')
-  return withDocument(bytes, (module, document) => {
+
+  const direct = await withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, selection.page)
     if (!page) throw new Error('The selected PDF page could not be loaded.')
     const removed: number[] = []
@@ -387,7 +458,7 @@ export async function replaceNativeTextObject(bytes: ArrayBuffer, selection: Nat
       const anchor = objects[0]
       const encoded = encodeUtf16(module, nextText)
       try {
-        if (!module._FPDFText_SetText(anchor, encoded.ptr)) throw new Error('PDFium rejected this text replacement. The embedded font may not support the new characters.')
+        if (!module._FPDFText_SetText(anchor, encoded.ptr)) throw new Error('PDFium rejected this text replacement.')
       } finally { module.wasmExports.free(encoded.ptr) }
 
       for (const object of objects.slice(1)) {
@@ -396,15 +467,112 @@ export async function replaceNativeTextObject(bytes: ArrayBuffer, selection: Nat
       }
 
       if (!module._FPDFPage_GenerateContent(page)) throw new Error('PDFium could not regenerate this page after the text edit.')
+      const complete = sameText(readCharsOfObject(module, page, anchor), nextText)
       const saved = savePdfiumDocument(module, document.documentIdx)
       for (const object of removed) module._FPDFPageObj_Destroy(object)
       removed.length = 0
-      return saved
+      return { saved, complete }
     } finally {
       for (const object of removed) module._FPDFPageObj_Destroy(object)
       module._FPDF_ClosePage(page)
     }
   })
+  if (direct.complete) return { bytes: direct.saved }
+
+  // Fallback: rebuild the line in a built-in font.
+  return withDocument(bytes, (module, document) => {
+    const page = module._FPDF_LoadPage(document.documentIdx, selection.page)
+    if (!page) throw new Error('The selected PDF page could not be loaded.')
+    const scratch = module.wasmExports.malloc(64)
+    let fontNamePtr = 0
+    const oldObjects: number[] = []
+    try {
+      const objects = findSelectedTextObjects(module, page, selection)
+      const anchor = objects[0]
+      const font = module._FPDFTextObj_GetFont(anchor)
+      const view = () => new DataView(module.HEAPU8.buffer)
+      let angle = 0
+      if (font && module._FPDFFont_GetItalicAngle(font, scratch)) angle = view().getInt32(scratch, true)
+      const standard = chooseStandardFont(
+        font ? readFontBaseName(module, font) : '',
+        font ? module._FPDFFont_GetFlags(font) : 0,
+        font ? module._FPDFFont_GetWeight(font) : 400,
+        angle,
+      )
+      const fontSize = module._FPDFTextObj_GetFontSize?.(anchor) || 12
+
+      // Capture the original geometry and colour before touching anything.
+      const original = { left: 0, bottom: 0, right: 0, top: 0 }
+      if (!module._FPDFPageObj_GetBounds(anchor, scratch, scratch + 4, scratch + 8, scratch + 12)) throw new Error('Could not read the position of this text.')
+      original.left = view().getFloat32(scratch, true)
+      original.bottom = view().getFloat32(scratch + 4, true)
+      original.right = view().getFloat32(scratch + 8, true)
+      original.top = view().getFloat32(scratch + 12, true)
+      const matrix = [1, 0, 0, 1, 0, 0]
+      if (module._FPDFPageObj_GetMatrix(anchor, scratch + 16)) for (let i = 0; i < 6; i++) matrix[i] = view().getFloat32(scratch + 16 + i * 4, true)
+      let color: [number, number, number, number] = [0, 0, 0, 255]
+      if (module._FPDFPageObj_GetFillColor(anchor, scratch + 48, scratch + 52, scratch + 56, scratch + 60)) {
+        color = [view().getUint32(scratch + 48, true), view().getUint32(scratch + 52, true), view().getUint32(scratch + 56, true), view().getUint32(scratch + 60, true)]
+      }
+
+      fontNamePtr = writeAscii(module, standard)
+      const replacement = module._FPDFPageObj_NewTextObj(document.documentIdx, fontNamePtr, fontSize)
+      if (!replacement) throw new Error('Could not create replacement text.')
+      const encoded = encodeUtf16(module, nextText)
+      try {
+        if (!module._FPDFText_SetText(replacement, encoded.ptr)) throw new Error('PDFium rejected this text replacement.')
+      } finally { module.wasmExports.free(encoded.ptr) }
+      module._FPDFPageObj_SetFillColor(replacement, color[0], color[1], color[2], color[3])
+      if (matrix.every(Number.isFinite) && (matrix[0] !== 1 || matrix[3] !== 1 || matrix[1] !== 0 || matrix[2] !== 0)) {
+        const m = scratch + 16
+        for (let i = 0; i < 6; i++) view().setFloat32(m + i * 4, matrix[i], true)
+        module._FPDFPageObj_SetMatrix(replacement, m)
+      }
+      // Built-in fonts are often narrower than the embedded one; match the original's average
+      // character width so the line keeps its visual weight (clamped to stay subtle).
+      if (module._FPDFPageObj_GetBounds(replacement, scratch, scratch + 4, scratch + 8, scratch + 12)) {
+        const width = view().getFloat32(scratch + 8, true) - view().getFloat32(scratch, true)
+        const originalWidth = original.right - original.left
+        const originalLength = Math.max(1, selection.text.replace(/\s+/g, ' ').trim().length)
+        const nextLength = Math.max(1, nextText.replace(/\s+/g, ' ').trim().length)
+        if (width > 0 && originalWidth > 0) {
+          const scale = Math.min(1.25, Math.max(0.9, (originalWidth / originalLength) / (width / nextLength)))
+          if (Math.abs(scale - 1) > 0.02) module._FPDFPageObj_Transform(replacement, scale, 0, 0, scale, 0, 0)
+        }
+      }
+      // Align the new line's baseline-left with the original (robust to matrix conventions).
+      if (module._FPDFPageObj_GetBounds(replacement, scratch, scratch + 4, scratch + 8, scratch + 12)) {
+        const left = view().getFloat32(scratch, true)
+        const bottom = view().getFloat32(scratch + 4, true)
+        module._FPDFPageObj_Transform(replacement, 1, 0, 0, 1, original.left - left, original.bottom - bottom)
+      }
+      module._FPDFPage_InsertObject(page, replacement)
+
+      if (!sameText(readCharsOfObject(module, page, replacement), nextText)) {
+        const got = readCharsOfObject(module, page, replacement)
+        const lost = Array.from(new Set(Array.from(nextText).filter((c) => c.trim() && !got.includes(c)))).slice(0, 8).join(' ')
+        throw new Error(`These characters can't be written in this document's fonts${lost ? `: ${lost}` : ''}. Remove them or edit with a different line.`)
+      }
+      for (const object of objects) {
+        if (!module._FPDFPage_RemoveObject(page, object)) throw new Error('PDFium could not replace the original text line.')
+        oldObjects.push(object)
+      }
+      if (!module._FPDFPage_GenerateContent(page)) throw new Error('PDFium could not regenerate this page after the text edit.')
+      const saved = savePdfiumDocument(module, document.documentIdx)
+      for (const object of oldObjects) module._FPDFPageObj_Destroy(object)
+      oldObjects.length = 0
+      return { bytes: saved, notice: `Text updated. This font doesn't contain every character you typed, so the line now uses ${standard.replace('-', ' ')}.` }
+    } finally {
+      for (const object of oldObjects) module._FPDFPageObj_Destroy(object)
+      if (fontNamePtr) module.wasmExports.free(fontNamePtr)
+      module.wasmExports.free(scratch)
+      module._FPDF_ClosePage(page)
+    }
+  })
+}
+
+export async function replaceNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<ArrayBuffer> {
+  return (await replaceNativeTextObjectDetailed(bytes, selection, nextText)).bytes
 }
 
 export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
@@ -426,6 +594,197 @@ export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: Nati
     } finally {
       for (const object of removed) module._FPDFPageObj_Destroy(object)
       module._FPDF_ClosePage(page)
+    }
+  })
+}
+
+
+export type PageRect = { left: number; bottom: number; right: number; top: number }
+export type RedactionJob = { pageIndex: number; rects: PageRect[] }
+export type PageRedactionResult = { bytes: ArrayBuffer; unsafePages: number[] }
+
+const OBJECT_TEXT = 1
+const OBJECT_IMAGE = 3
+const OBJECT_SHADING = 4
+const OBJECT_FORM = 5
+
+function rectsOverlap(a: PageRect, b: PageRect) {
+  return a.left < b.right && a.right > b.left && a.bottom < b.top && a.top > b.bottom
+}
+
+function overlapFraction(box: PageRect, rects: PageRect[]) {
+  const area = Math.max(0, box.right - box.left) * Math.max(0, box.top - box.bottom)
+  let best = 0
+  for (const rect of rects) {
+    if (!rectsOverlap(box, rect)) continue
+    if (area <= 0) { best = 1; continue }
+    const width = Math.min(box.right, rect.right) - Math.max(box.left, rect.left)
+    const height = Math.min(box.top, rect.top) - Math.max(box.bottom, rect.bottom)
+    best = Math.max(best, (Math.max(0, width) * Math.max(0, height)) / area)
+  }
+  return best
+}
+
+type RedactChar = { index: number; code: number; box: PageRect; ox: number; oy: number; hit: boolean }
+
+/**
+ * Remove the content under redaction rectangles while keeping the rest of each page as real
+ * PDF content. Text under a box is removed character by character; images that are fully
+ * covered are removed. A page is reported as unsafe (and left untouched) when anything under
+ * a box cannot be removed precisely (partially covered images, shadings, nested forms, text
+ * that could not be rebuilt) so the caller can rasterize just that page.
+ */
+export async function redactPageContent(bytes: ArrayBuffer, jobs: RedactionJob[]): Promise<PageRedactionResult> {
+  return withDocument(bytes, (module, document) => {
+    const unsafePages: number[] = []
+    const scratch = module.wasmExports.malloc(256)
+    const view = () => new DataView(module.HEAPU8.buffer)
+    const destroyAfterSave: number[] = []
+
+    try {
+      for (const job of jobs) {
+        const page = module._FPDF_LoadPage(document.documentIdx, job.pageIndex)
+        if (!page) { unsafePages.push(job.pageIndex); continue }
+        const removedHere: number[] = []
+        let commit = false
+        try {
+          const count = module._FPDFPage_CountObjects(page)
+          const toRemove = new Set<number>()
+          let unsafe = false
+
+          // 1. Non-text content under a box.
+          for (let i = 0; i < count && !unsafe; i++) {
+            const object = module._FPDFPage_GetObject(page, i)
+            const type = module._FPDFPageObj_GetType(object)
+            if (type === OBJECT_TEXT) continue
+            if (!module._FPDFPageObj_GetBounds(object, scratch, scratch + 4, scratch + 8, scratch + 12)) continue
+            const bounds: PageRect = {
+              left: view().getFloat32(scratch, true), bottom: view().getFloat32(scratch + 4, true),
+              right: view().getFloat32(scratch + 8, true), top: view().getFloat32(scratch + 12, true),
+            }
+            if (!job.rects.some((rect) => rectsOverlap(bounds, rect))) continue
+            if (type === OBJECT_IMAGE) {
+              const covered = job.rects.some((rect) => bounds.left >= rect.left && bounds.right <= rect.right && bounds.bottom >= rect.bottom && bounds.top <= rect.top)
+              if (covered) toRemove.add(object); else unsafe = true
+            } else if (type === OBJECT_SHADING || type === OBJECT_FORM) {
+              unsafe = true
+            }
+            // Plain vector paths are only covered, never carrying text content.
+          }
+          if (unsafe) { unsafePages.push(job.pageIndex); continue }
+
+          // 2. Text under a box, character by character.
+          const textPage = module._FPDFText_LoadPage(page)
+          if (!textPage) { unsafePages.push(job.pageIndex); continue }
+          const byObject = new Map<number, RedactChar[]>()
+          try {
+            const chars = module._FPDFText_CountChars(textPage)
+            for (let i = 0; i < chars; i++) {
+              if (module._FPDFText_IsGenerated(textPage, i)) continue
+              const owner = module._FPDFText_GetTextObject(textPage, i)
+              if (!owner) continue
+              if (!module._FPDFText_GetCharBox(textPage, i, scratch, scratch + 8, scratch + 16, scratch + 24)) continue
+              const box: PageRect = {
+                left: view().getFloat64(scratch, true), right: view().getFloat64(scratch + 8, true),
+                bottom: view().getFloat64(scratch + 16, true), top: view().getFloat64(scratch + 24, true),
+              }
+              module._FPDFText_GetCharOrigin(textPage, i, scratch + 32, scratch + 40)
+              const list = byObject.get(owner) || []
+              list.push({
+                index: i, code: module._FPDFText_GetUnicode(textPage, i), box,
+                ox: view().getFloat64(scratch + 32, true), oy: view().getFloat64(scratch + 40, true),
+                hit: overlapFraction(box, job.rects) >= 0.2,
+              })
+              byObject.set(owner, list)
+            }
+          } finally { module._FPDFText_ClosePage(textPage) }
+
+          for (const [object, list] of byObject) {
+            if (!list.some((item) => item.hit)) continue
+            if (list.every((item) => item.hit)) { toRemove.add(object); continue }
+
+            const font = module._FPDFTextObj_GetFont(object)
+            const fontSize = module._FPDFTextObj_GetFontSize?.(object) || 12
+            const matrix = [1, 0, 0, 1, 0, 0]
+            if (module._FPDFPageObj_GetMatrix(object, scratch + 64)) for (let m = 0; m < 6; m++) matrix[m] = view().getFloat32(scratch + 64 + m * 4, true)
+            let color: [number, number, number, number] = [0, 0, 0, 255]
+            if (module._FPDFPageObj_GetFillColor(object, scratch + 96, scratch + 100, scratch + 104, scratch + 108)) {
+              color = [view().getUint32(scratch + 96, true), view().getUint32(scratch + 100, true), view().getUint32(scratch + 104, true), view().getUint32(scratch + 108, true)]
+            }
+            const renderMode = module._FPDFTextObj_GetTextRenderMode(object)
+            if (!font) { unsafe = true; break }
+
+            const segments: RedactChar[][] = []
+            let current: RedactChar[] = []
+            for (const item of list) {
+              if (item.hit) { if (current.length) segments.push(current); current = [] } else current.push(item)
+            }
+            if (current.length) segments.push(current)
+
+            const created: number[] = []
+            for (const segment of segments) {
+              const text = segment.map((item) => String.fromCodePoint(item.code > 0 && item.code <= 0x10ffff ? item.code : 32)).join('')
+              const rebuilt = module._FPDFPageObj_CreateTextObj(document.documentIdx, font, fontSize)
+              if (!rebuilt) { unsafe = true; break }
+              const encoded = encodeUtf16(module, text)
+              try {
+                if (!module._FPDFText_SetText(rebuilt, encoded.ptr)) { unsafe = true; break }
+              } finally { module.wasmExports.free(encoded.ptr) }
+              const m = scratch + 128
+              for (let k = 0; k < 6; k++) view().setFloat32(m + k * 4, matrix[k], true)
+              module._FPDFPageObj_SetMatrix(rebuilt, m)
+              module._FPDFPageObj_SetFillColor(rebuilt, color[0], color[1], color[2], color[3])
+              if (renderMode >= 0) module._FPDFTextObj_SetTextRenderMode(rebuilt, renderMode)
+              module._FPDFPage_InsertObject(page, rebuilt)
+              created.push(rebuilt)
+              const dx = segment[0].ox - list[0].ox
+              const dy = segment[0].oy - list[0].oy
+              if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) module._FPDFPageObj_Transform(rebuilt, 1, 0, 0, 1, dx, dy)
+            }
+            if (unsafe) break
+            toRemove.add(object)
+          }
+          if (unsafe) { unsafePages.push(job.pageIndex); continue }
+
+          for (const object of toRemove) {
+            if (!module._FPDFPage_RemoveObject(page, object)) { unsafe = true; break }
+            removedHere.push(object)
+          }
+          if (unsafe) { unsafePages.push(job.pageIndex); continue }
+
+          // 3. Verify nothing readable remains under any box (also catches text nested in forms).
+          const verifyPage = module._FPDFText_LoadPage(page)
+          if (verifyPage) {
+            try {
+              const bufferBytes = 8192 * 2
+              const buffer = module.wasmExports.malloc(bufferBytes)
+              try {
+                for (const rect of job.rects) {
+                  // Shrink slightly so only characters genuinely inside the box are tested.
+                  const padX = (rect.right - rect.left) * 0.02
+                  const padY = (rect.top - rect.bottom) * 0.05
+                  const written = module._FPDFText_GetBoundedText(verifyPage, rect.left + padX, rect.top - padY, rect.right - padX, rect.bottom + padY, buffer, 8192)
+                  if (written > 0 && /\S/.test(decodeUtf16(module, buffer, written * 2 + 2))) { unsafe = true; break }
+                }
+              } finally { module.wasmExports.free(buffer) }
+            } finally { module._FPDFText_ClosePage(verifyPage) }
+          }
+          if (unsafe) { unsafePages.push(job.pageIndex); continue }
+
+          if (!module._FPDFPage_GenerateContent(page)) throw new Error('PDFium could not regenerate a redacted page.')
+          commit = true
+        } finally {
+          // Objects removed from the page are ours to free, whether or not we kept the change.
+          if (commit) destroyAfterSave.push(...removedHere); else for (const object of removedHere) module._FPDFPageObj_Destroy(object)
+          module._FPDF_ClosePage(page)
+        }
+      }
+
+      const saved = savePdfiumDocument(module, document.documentIdx)
+      for (const object of destroyAfterSave) module._FPDFPageObj_Destroy(object)
+      return { bytes: saved, unsafePages }
+    } finally {
+      module.wasmExports.free(scratch)
     }
   })
 }

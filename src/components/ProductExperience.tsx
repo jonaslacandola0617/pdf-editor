@@ -177,7 +177,7 @@ export function ProductExperience() {
   const [renameDraft, setRenameDraft] = useState('')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [paletteQuery, setPaletteQuery] = useState('')
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark')
   const pendingIntent = useRef<ToolIntent>(null)
 
   const refreshDocuments = async () => setDocuments(await listDocuments())
@@ -493,7 +493,7 @@ export function ProductExperience() {
                       <button className="forge-archive-open" onClick={() => openStoredDocument(document.id)}>
                         <span className="forge-archive-index">{String(index + 1).padStart(2, '0')}</span>
                         <span className="forge-pdf-sheet"><i>PDF</i><b>{document.pageCount}</b></span>
-                        <span className="forge-archive-name"><strong>{document.name}</strong><small>{document.pageCount} pages · {fileSize(document.size)}</small></span>
+                        <span className="forge-archive-name"><strong>{document.name}</strong><small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {fileSize(document.size)}</small></span>
                         <span className="forge-archive-pages">{document.pageCount}</span>
                         <span className="forge-archive-size">{fileSize(document.size)}</span>
                         <span className="forge-archive-date">{formatUpdatedAt(document.updatedAt)}</span>

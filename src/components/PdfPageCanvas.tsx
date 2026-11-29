@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { isRetiredPdfResource, pdfjsLib, type PDFDocumentProxy } from '../lib/pdfjs'
-import type { Annotation, NativeTextSelection, Point, Tool } from '../types'
+import type { Annotation, FormFieldState, NativeTextSelection, Point, Tool } from '../types'
 import { OcrTextOverlay } from './OcrTextOverlay'
 import { FormWidgetOverlay, type PageFormWidget } from './FormWidgetOverlay'
+import { FormFillOverlay } from './FormFillOverlay'
 import { SelectionTransformOverlay } from './SelectionTransformOverlay'
 import type { FormWidgetGeometry, FormWidgetTarget } from '../lib/advanced-forms'
 import '../text-layer.css'
@@ -29,6 +30,8 @@ type Props = {
   selectedFormWidgets?: Set<string>
   onSelectFormWidget?: (target: FormWidgetTarget | null, additive: boolean) => void
   onCommitFormWidget?: (target: FormWidgetTarget, geometry: FormWidgetGeometry) => void
+  fillFields?: FormFieldState[]
+  onFillField?: (field: FormFieldState, value: string | string[] | boolean) => void
 }
 
 type DragPreview = {
@@ -223,6 +226,7 @@ export function PdfPageCanvas({
   selectedId, nativeSelection, onSelect, onAdd, onPickNativeText,
   onBeginAnnotationEdit, onUpdateAnnotation,
   formWidgetMode = false, formWidgets = EMPTY_FORM_WIDGETS, selectedFormWidgets = EMPTY_FORM_WIDGET_SELECTION, onSelectFormWidget, onCommitFormWidget,
+  fillFields, onFillField,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const textLayerRef = useRef<HTMLDivElement | null>(null)
@@ -502,6 +506,7 @@ export function PdfPageCanvas({
       {pdf && <OcrTextOverlay pdf={pdf} pageIndex={pageIndex} rotation={rotation} searchQuery={searchQuery} />}
       {nativeBounds && <div className="native-text-selection" aria-hidden="true" style={{ left: `${nativeBounds.x * 100}%`, top: `${nativeBounds.y * 100}%`, width: `${nativeBounds.width * 100}%`, height: `${nativeBounds.height * 100}%` }} />}
       {formWidgetMode && onSelectFormWidget && onCommitFormWidget && <FormWidgetOverlay widgets={formWidgets} rotation={rotation} selected={selectedFormWidgets} onSelect={onSelectFormWidget} onCommit={onCommitFormWidget} />}
+      {!formWidgetMode && tool === 'select' && fillFields && onFillField && formWidgets.length > 0 && <FormFillOverlay widgets={formWidgets} fields={fillFields} rotation={rotation} pageHeight={size.height} onChange={onFillField} />}
       <div className="annotation-layer">
         {annotations.map((ann) => {
           const selected = ann.id === selectedId

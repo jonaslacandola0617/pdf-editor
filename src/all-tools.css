@@ -1,13 +1,8 @@
 .all-tools-launcher {
   position: fixed;
-  left: 7px;
-  top: 244px;
   z-index: 140;
-  width: 36px;
-  height: 50px;
   padding: 5px 2px;
   border: 1px solid transparent;
-  border-radius: 8px;
   background: transparent;
   color: #8f8f98;
   display: flex;
@@ -17,11 +12,9 @@
   gap: 2px;
   cursor: pointer;
   font: inherit;
-  transition: background .14s ease, border-color .14s ease, color .14s ease;
 }
 
 .all-tools-launcher span {
-  font-size: 8px;
   font-weight: 700;
   letter-spacing: .03em;
 }
@@ -247,9 +240,6 @@
 }
 
 @media (max-width: 920px) {
-  .all-tools-launcher {
-    left: 5px;
-  }
 
   .all-tools-drawer {
     left: 44px;

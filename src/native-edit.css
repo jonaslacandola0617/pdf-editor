@@ -20,11 +20,6 @@
   margin: 0;
   padding: 0 2px;
   border: 1.5px solid #2f80ed;
-  border-radius: 2px;
-  outline: 2px solid rgba(47,128,237,.16);
-  outline-offset: 1px;
-  background: rgba(255,255,255,.985);
-  color: #111;
   resize: none;
   overflow: hidden;
   white-space: pre;
@@ -32,22 +27,14 @@
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 400;
   letter-spacing: normal;
-  box-shadow: 0 1px 4px rgba(15,23,42,.10);
 }
 
 .native-inline-text-input:focus {
-  border-color: #0b66d6;
   outline-color: rgba(11,102,214,.24);
 }
 
 body.inline-native-edit-active .stage-top-hint {
-  font-size: 0;
   pointer-events: auto;
-}
-
-body.inline-native-edit-active .stage-top-hint::after {
-  content: 'Edit text directly on the page · click outside to apply · Esc to cancel';
-  font-size: 9px;
 }
 
 @media (max-width: 760px) {

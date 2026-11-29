@@ -19,10 +19,16 @@ Production: https://pdfforge.jonasl.online/
 - OCR fallback for scanned/image-only pages and searchable-PDF generation
 - Export PDFs and selected pages/images
 - Undo/redo and automatic local document persistence
+- Fill AcroForm fields directly on the page (text, checkboxes, dropdowns)
+- Precise secure redaction: only covered text/images are removed, the rest of the page stays real text (scanned pages are burned in as pixels)
+
+## Design
+
+Colours and type come from one token file, `src/theme.css` (dark by default, light via the appearance toggle). Older layer files still exist but have been pruned of dead rules and fully overridden declarations; new styling should use the `--ui-*` tokens (and `workbench-layout.css`) rather than adding another override layer.
 
 ## Workbench UX
 
-The loaded-document Workbench is intentionally canvas-first. A labeled Navigator contains document-level areas such as Pages, Comments, Forms, Library, Info, and Bookmarks. Properties stay collapsed until they are relevant, while Edit, Review, Sign, and Pages modes progressively disclose task-specific tools.
+The loaded-document Workbench is intentionally canvas-first, laid out like Acrobat: an icon rail + panel on the left, the document in the middle, and a persistent, searchable **Tools pane** on the right (collapsible to an icon rail; the choice is remembered). Tools-pane entries drive the real tools and Document tools, never a second copy. A labeled Navigator contains document-level areas such as Pages, Comments, Forms, Library, Info, and Bookmarks. Properties stay collapsed until they are relevant, while Edit, Review, Sign, and Pages modes progressively disclose task-specific tools.
 
 ## Development
 
@@ -65,7 +71,13 @@ PDF document bytes are processed in the browser and the local library is stored 
 
 PDF-authored web links are restricted to `http`, `https`, and `mailto` schemes. Production also applies a Content Security Policy, anti-framing, MIME-sniffing protection, a restrictive Permissions Policy, and a strict referrer policy.
 
-OCR is performed in-browser with Tesseract.js. At present, Tesseract's OCR runtime/language assets may be retrieved from approved third-party CDNs on first use, and the interface fonts are loaded from Google Fonts. Those requests do not contain the user's PDF document, but fully self-hosting these assets remains a privacy/performance improvement on the roadmap.
+OCR is performed in-browser with Tesseract.js. The OCR worker, WASM core and English language data, and the interface font (Inter), are self-hosted and served from the same origin, so the app makes no third-party requests and works offline once loaded. `npm run prepare:assets` copies the OCR assets into `public/ocr` (git-ignored).
+
+## Behaviour worth knowing
+
+- **Editing text in an embedded font subset.** If you type a character the PDF's font does not contain, the line is rebuilt in the closest built-in font (Times, Helvetica or Courier) and the status message says so, instead of silently dropping letters.
+- **Page operations use QPDF** so AcroForm fields, bookmarks, metadata and page labels survive reorder/delete/duplicate/extract, and deleted pages' content is not left in the file. The Left/Right/Duplicate/Delete buttons act on ticked pages when any are ticked, otherwise on the current page.
+- **Placement tools** (watermark, header/footer, page and Bates numbers, links, new form fields, inserted images) position relative to the visible page, honouring `/Rotate` and the crop box.
 
 ## Quality gates
 

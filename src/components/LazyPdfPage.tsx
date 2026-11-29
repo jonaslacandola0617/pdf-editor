@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { PdfPageCanvas } from './PdfPageCanvas'
-import type { Annotation, NativeTextSelection, Point, Tool } from '../types'
+import type { Annotation, FormFieldState, NativeTextSelection, Point, Tool } from '../types'
 import type { FormWidgetGeometry, FormWidgetTarget } from '../lib/advanced-forms'
 import type { PageFormWidget } from './FormWidgetOverlay'
 
@@ -28,6 +28,8 @@ type Props = {
   selectedFormWidgets?: Set<string>
   onSelectFormWidget?: (target: FormWidgetTarget | null, additive: boolean) => void
   onCommitFormWidget?: (target: FormWidgetTarget, geometry: FormWidgetGeometry) => void
+  fillFields?: FormFieldState[]
+  onFillField?: (field: FormFieldState, value: string | string[] | boolean) => void
 }
 
 export function LazyPdfPage(props: Props) {

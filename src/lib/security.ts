@@ -17,6 +17,11 @@ async function getRunner() {
   return runnerPromise
 }
 
+/** Start the QPDF worker ahead of time so the first page operation is not slowed by WASM startup. */
+export function warmUpQpdf() {
+  void getRunner().catch(() => { runnerPromise = null })
+}
+
 async function runOne(bytes: ArrayBuffer, args: string[]) {
   const runner = await getRunner()
   const output = await runner.runOne({
@@ -26,6 +31,24 @@ async function runOne(bytes: ArrayBuffer, args: string[]) {
     args,
   })
   return output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
+}
+
+/**
+ * Rewrite a PDF through QPDF so objects that are no longer reachable from the page tree
+ * (for example the original content of an edited or redacted page) are not carried along.
+ */
+export async function rewritePdf(bytes: ArrayBuffer) {
+  return runOne(bytes, ['--object-streams=generate', '--', 'input.pdf', 'output.pdf'])
+}
+
+/**
+ * Build a document from the given pages (0-based, in order, repeats allowed) with QPDF.
+ * Unlike copying pages into a new document, this keeps form fields, metadata, bookmarks and
+ * page labels, and discards the content of pages that were left out.
+ */
+export async function selectPagesPdf(bytes: ArrayBuffer, order: number[]) {
+  if (!order.length) throw new Error('Choose at least one page.')
+  return runOne(bytes, ['input.pdf', '--pages', '.', order.map((index) => index + 1).join(','), '--', 'output.pdf'])
 }
 
 export async function optimizePdf(bytes: ArrayBuffer) {

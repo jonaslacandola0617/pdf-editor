@@ -57,77 +57,13 @@
 }
 
 /* Desktop-document-editor polish. */
-.topbar {
-  height: 56px;
-  flex-basis: 56px;
-  background: linear-gradient(180deg, #19191c, #151517);
-  box-shadow: 0 1px 0 rgba(255,255,255,.025), 0 8px 24px rgba(0,0,0,.15);
-}
-
-.left-panel,
-.right-panel {
-  background: #18181b;
-}
-
-.left-panel {
-  box-shadow: 8px 0 20px rgba(0,0,0,.08);
-}
-
-.right-panel {
-  box-shadow: -8px 0 20px rgba(0,0,0,.08);
-}
-
-.panel-heading {
-  position: sticky;
-  top: -16px;
-  z-index: 4;
-  padding: 16px 0 9px;
-  margin-top: -16px;
-  background: linear-gradient(180deg, #18181b 78%, rgba(24,24,27,0));
-}
-
-.editor-toolbar {
-  background: #1b1b1e;
-  border-bottom-color: #303035;
-  box-shadow: 0 4px 14px rgba(0,0,0,.12);
-}
-
-.editor-toolbar .tool-group {
-  background: #141416;
-  border: 1px solid #2c2c31;
-  border-radius: 8px;
-  padding: 2px;
-}
-
-.editor-toolbar .tool-group button {
-  border-radius: 6px;
-}
-
-.editor-toolbar .tool-group button.active {
-  background: #35353a;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-}
-
-.document-stage {
-  background:
-    radial-gradient(circle at 50% 15%, rgba(255,255,255,.018), transparent 30%),
-    #101012;
-}
 
 .page-scroll {
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 
-.pdf-page {
-  box-shadow: 0 18px 45px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.055);
-}
-
 .floating-nav {
-  background: rgba(31,31,35,.94);
-  border-color: #3a3a40;
-  box-shadow: 0 12px 32px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.035);
   backdrop-filter: blur(16px);
 }
 
@@ -138,21 +74,8 @@
   scrollbar-gutter: stable;
 }
 
-.thumbnail {
-  transition: background .14s ease, border-color .14s ease, transform .14s ease;
-}
-
 .thumbnail:hover {
   background: #222226;
-}
-
-.thumbnail.active {
-  border-color: rgba(229,72,63,.78);
-  background: rgba(229,72,63,.09);
-}
-
-.thumbnail.active .thumb-label {
-  color: #ff8077;
 }
 
 .primary {
@@ -174,13 +97,7 @@
   border-color: #44444b;
 }
 
-.search-box {
-  background: #131315;
-  border-color: #303035;
-}
-
 .search-box:focus-within {
-  border-color: rgba(229,72,63,.72);
   box-shadow: 0 0 0 2px rgba(229,72,63,.10);
 }
 
@@ -201,12 +118,5 @@ select:focus {
   box-shadow: 0 0 0 2px #18181b, 0 0 0 3px #f2f2f4;
 }
 
-.stage-top-hint {
-  color: #8b8b94;
-}
-
 @media (max-width: 920px) {
-  .right-panel {
-    display: none;
-  }
 }

@@ -53,7 +53,7 @@ import {
   rotatePdfPages,
   updateFormField,
 } from './lib/pdf'
-import { deleteNativeTextObject, pickNativeTextObject, replaceNativeTextObject } from './lib/pdfium-edit'
+import { deleteNativeTextObject, pickNativeTextObject, replaceNativeTextObjectDetailed } from './lib/pdfium-edit'
 import { pdfjsLib, retirePdfDocument, type PDFDocumentProxy } from './lib/pdfjs'
 import { secureRedactPdf } from './lib/redaction'
 import { embedNativeNotes } from './lib/pdf-notes'
@@ -191,6 +191,7 @@ export default function App() {
   const [annotations, setAnnotations] = useState<Annotation[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nativeSelection, setNativeSelection] = useState<NativeTextSelection | null>(null)
+  const [nativeNotice, setNativeNotice] = useState('')
   const [nativeDraft, setNativeDraft] = useState('')
   const [nativeBusy, setNativeBusy] = useState(false)
   const [tool, setTool] = useState<Tool>('select')
@@ -200,7 +201,7 @@ export default function App() {
   const [zoom, setZoom] = useState(1.05)
   const [viewMode, setViewMode] = useState<ViewMode>('single')
   const [panel, setPanel] = useState<Panel>('pages')
-  const [navigatorOpen, setNavigatorOpen] = useState(() => window.innerWidth > 760)
+  const [navigatorOpen, setNavigatorOpen] = useState(() => window.innerWidth > 1000)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [metadata, setMetadata] = useState<PdfMetadata>(EMPTY_META)
   const [formFields, setFormFields] = useState<FormFieldState[]>([])
@@ -229,11 +230,18 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!nativeNotice) return
+    const timer = window.setTimeout(() => setNativeNotice(''), 7000)
+    return () => window.clearTimeout(timer)
+  }, [nativeNotice])
+
+  useEffect(() => {
     void refreshLibrary()
   }, [refreshLibrary])
 
   useEffect(() => {
-    if (!bytes || panel !== 'forms') { setAdvancedFormFields([]); return }
+    // Widgets are needed for the Forms panel and for filling fields directly on the page.
+    if (!bytes || (panel !== 'forms' && !formFields.length)) { setAdvancedFormFields([]); return }
     let cancelled = false
     void listAdvancedFormFields(bytes).then(fields => {
       if (!cancelled) setAdvancedFormFields(fields)
@@ -241,7 +249,7 @@ export default function App() {
       if (!cancelled) setAdvancedFormFields([])
     })
     return () => { cancelled = true }
-  }, [bytes, panel])
+  }, [bytes, panel, formFields.length])
 
   useEffect(() => {
     if (panel !== 'forms') {
@@ -589,7 +597,24 @@ export default function App() {
     ))
   }
 
-  const deletePage = async () => {
+  // Page-structure operations run QPDF and can take a moment; search waits for them so it
+  // never reads the file from before the operation finished.
+  const structureOpRef = useRef<Promise<unknown>>(Promise.resolve())
+  const bytesRef = useRef<ArrayBuffer | null>(null)
+  useEffect(() => { bytesRef.current = bytes }, [bytes])
+  const hasDocument = Boolean(bytes)
+  useEffect(() => {
+    if (!hasDocument) return
+    const timer = window.setTimeout(() => { void import('./lib/security').then((module) => module.warmUpQpdf()) }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [hasDocument])
+  const trackStructure = <T,>(operation: () => Promise<T>) => {
+    const running = operation()
+    structureOpRef.current = running.catch(() => undefined)
+    return running
+  }
+
+  const deletePage = () => trackStructure(async () => {
     if (!bytes || pageCount <= 1) return
     pushHistory()
     const order = Array.from({ length: pageCount }, (_, index) => index)
@@ -600,9 +625,9 @@ export default function App() {
     setAnnotations(remapAnnotations(annotations, order))
     setCurrentPage(Math.min(currentPage, pageCount - 2))
     setSelectedPages(new Set())
-  }
+  })
 
-  const copyPage = async () => {
+  const copyPage = () => trackStructure(async () => {
     if (!bytes) return
     pushHistory()
     const next = await duplicatePage(bytes, currentPage)
@@ -624,9 +649,9 @@ export default function App() {
     setAnnotations([...nextAnnotations, ...duplicates])
     setCurrentPage(currentPage + 1)
     setSelectedPages(new Set())
-  }
+  })
 
-  const movePage = async (from: number, to: number) => {
+  const movePage = (from: number, to: number) => trackStructure(async () => {
     if (!bytes || from === to || to < 0 || to >= pageCount) return
     pushHistory()
     const order = Array.from({ length: pageCount }, (_, index) => index)
@@ -638,7 +663,7 @@ export default function App() {
     setAnnotations(remapAnnotations(annotations, order))
     setCurrentPage(to)
     setSelectedPages(new Set())
-  }
+  })
 
   const togglePageSelected = (index: number, checked: boolean) => {
     setSelectedPages((previous) => {
@@ -658,7 +683,7 @@ export default function App() {
     setStatus(`Rotated ${selectedPages.size} selected pages`)
   }
 
-  const bulkDelete = async () => {
+  const bulkDelete = () => trackStructure(async () => {
     if (!bytes || !selectedPages.size) return
     const actualPageCount = await getPageCount(bytes)
     const selected = new Set([...selectedPages].filter(index => index >= 0 && index < actualPageCount))
@@ -681,7 +706,33 @@ export default function App() {
     setCurrentPage(currentNew)
     setSelectedPages(new Set())
     setStatus('Selected pages deleted')
-  }
+  })
+
+  const bulkDuplicate = () => trackStructure(async () => {
+    if (!bytes || !selectedPages.size) return
+    const actualPageCount = await getPageCount(bytes)
+    const picked = new Set([...selectedPages].filter(index => index >= 0 && index < actualPageCount))
+    if (!picked.size) { setSelectedPages(new Set()); return }
+    pushHistory()
+    const order: number[] = []
+    const newPosition = new Map<number, number>()
+    for (let index = 0; index < actualPageCount; index++) {
+      newPosition.set(index, order.length)
+      order.push(index)
+      if (picked.has(index)) order.push(index)
+    }
+    const next = await reorderPdf(bytes, order, order.map(() => 0))
+    const moved = annotations.map((annotation) => ({ ...annotation, page: newPosition.get(annotation.page) ?? annotation.page }))
+    const copies = annotations
+      .filter((annotation) => picked.has(annotation.page))
+      .map((annotation) => ({ ...structuredClone(annotation), id: crypto.randomUUID(), page: (newPosition.get(annotation.page) ?? annotation.page) + 1 }))
+    setBytes(next)
+    setRotations(order.map((index) => rotations[index] || 0))
+    setAnnotations([...moved, ...copies])
+    setCurrentPage(newPosition.get(Math.min(...picked)) ?? 0)
+    setSelectedPages(new Set())
+    setStatus(`Duplicated ${picked.size} ${picked.size === 1 ? 'page' : 'pages'}`)
+  })
 
   const sourceWithRotations = async () => {
     if (!bytes) return null
@@ -814,12 +865,13 @@ export default function App() {
     setNativeBusy(true)
     setStatus('Updating existing PDF text…')
     try {
-      const next = await replaceNativeTextObject(bytes, nativeSelection, nativeDraft)
+      const { bytes: next, notice } = await replaceNativeTextObjectDetailed(bytes, nativeSelection, nativeDraft)
       setBytes(next)
       setSearchMatches([])
       setNativeSelection(null)
       setNativeDraft('')
-      setStatus('Existing PDF text updated')
+      setStatus(notice || 'Existing PDF text updated')
+      setNativeNotice(notice || 'Existing PDF text updated')
     } catch (error) {
       console.error(error)
       setStatus(error instanceof Error ? error.message : 'Could not update this PDF text object.')
@@ -954,6 +1006,9 @@ export default function App() {
   }
 
   const searchPdf = useCallback(async () => {
+    await structureOpRef.current
+    await new Promise((resolve) => window.setTimeout(resolve, 60)) // let the new file commit
+    const bytes = bytesRef.current
     if (!bytes || !searchText.trim()) {
       setSearchMatches([])
       return
@@ -1185,6 +1240,8 @@ export default function App() {
       selectedFormWidgets,
       onSelectFormWidget: selectFormWidget,
       onCommitFormWidget: commitFormWidget,
+      fillFields: formFields,
+      onFillField: changeFormField,
     }
 
     if (lazy) {
@@ -1261,7 +1318,7 @@ export default function App() {
                     <span className="pdf-file-icon">PDF</span>
                     <span className="recent-meta">
                       <strong>{document.name}</strong>
-                      <small>{document.pageCount} pages · {fileSize(document.size)}</small>
+                      <small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {fileSize(document.size)}</small>
                     </span>
                     <ChevronRight size={16} />
                   </button>
@@ -1299,7 +1356,7 @@ export default function App() {
         <div className="brand compact"><span className="brand-mark">P</span><span>PDF Forge</span></div>
         <div className="doc-title">
           <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Document name" />
-          <span>{pageCount} pages · {fileSize(bytes.byteLength)}</span>
+          <span>{pageCount} {pageCount === 1 ? 'page' : 'pages'} · {fileSize(bytes.byteLength)}</span>
         </div>
         <div className="top-actions">
           <span className={`document-save-state ${saveState}`} aria-live="polite"><Check size={13} />{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Unsaved changes'}</span>
@@ -1336,10 +1393,11 @@ export default function App() {
                 <span>{pageCount}</span>
               </div>
               <div className="page-actions-grid">
-                <button onClick={() => rotatePage(-90)} title="Rotate left"><RotateCcw /> Left</button>
-                <button onClick={() => rotatePage(90)} title="Rotate right"><RotateCw /> Right</button>
-                <button onClick={() => void copyPage()}><Copy /> Duplicate</button>
-                <button onClick={() => void deletePage()} disabled={pageCount <= 1}><Trash2 /> Delete</button>
+                {/* With pages ticked these act on the ticked pages; otherwise on the current page. */}
+                <button onClick={() => selectedPages.size ? bulkRotate(-90) : rotatePage(-90)} title={selectedPages.size ? `Rotate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'} counter-clockwise` : 'Rotate left'}><RotateCcw /> Left</button>
+                <button onClick={() => selectedPages.size ? bulkRotate(90) : rotatePage(90)} title={selectedPages.size ? `Rotate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'} clockwise` : 'Rotate right'}><RotateCw /> Right</button>
+                <button onClick={() => selectedPages.size ? void bulkDuplicate() : void copyPage()} title={selectedPages.size ? `Duplicate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'}` : 'Duplicate current page'}><Copy /> Duplicate</button>
+                <button onClick={() => selectedPages.size ? void bulkDelete() : void deletePage()} disabled={!selectedPages.size && pageCount <= 1} title={selectedPages.size ? `Delete the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'}` : 'Delete current page'}><Trash2 /> Delete</button>
               </div>
               <div className="page-select-toolbar">
                 <label>
@@ -1412,7 +1470,7 @@ export default function App() {
                   <div key={document.id} className={`library-item ${document.id === activeId ? 'active' : ''}`}>
                     <button onClick={() => void openLibraryDoc(document)}>
                       <span className="pdf-file-icon">PDF</span>
-                      <span><strong>{document.name}</strong><small>{document.pageCount} pages · {fileSize(document.size)}</small></span>
+                      <span><strong>{document.name}</strong><small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {fileSize(document.size)}</small></span>
                     </button>
                     <button
                       className="trash-mini"
@@ -1597,7 +1655,9 @@ export default function App() {
               {tool === 'editText' && (
                 nativeBusy
                   ? 'Loading PDF text engine…'
-                  : nativeSelection
+                  : !nativeSelection && nativeNotice
+                    ? nativeNotice
+                    : nativeSelection
                     ? 'Edit the selected PDF text directly on the page'
                     : 'Click existing text to edit it directly on the page'
               )}

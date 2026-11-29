@@ -7,19 +7,21 @@ import { NavigationExtras } from './components/NavigationExtras'
 import { OcrActivity } from './components/OcrActivity'
 import { ProductExperience } from './components/ProductExperience'
 import { WorkbenchInteractions } from './components/WorkbenchInteractions'
+import { ToolPane } from './components/ToolPane'
 import './acrobat-polish.css'
 import './all-tools.css'
 import './ocr.css'
 import './completion.css'
 import './navigation-extras.css'
 import './ux-audit.css'
-import './ux-audit-sections.css'
-import './release-fixes.css'
 import './product-experience.css'
 import './premium-system.css'
 import './forge-workbench.css'
 import './workbench-ux-v5.css'
+import './document-tools-layout.css'
 import './control-safety.css'
+import './theme.css'
+import './workbench-layout.css'
 
 const RESUME_KEY = 'pdf-forge-resume-editor'
 const WORKSPACE_KEY = 'pdf-forge-workspace'
@@ -206,6 +208,7 @@ createRoot(document.getElementById('root')!).render(
     <OcrActivity />
     <ProductExperience />
     <WorkbenchInteractions />
+    <ToolPane />
   </StrictMode>,
 )
 

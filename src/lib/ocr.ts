@@ -26,7 +26,9 @@ function emit(detail: OcrEventDetail) {
 
 function meaningfulNativeText(text: string, itemCount: number) {
   const normalized = text.replace(/\s+/g, ' ').trim()
-  return normalized.length >= 80 || (normalized.length >= 28 && itemCount >= 6)
+  // Forms, title pages and short letters are real text, not scans. OCR is for pages with
+  // (almost) no native text, e.g. a scanned image with at most a stamp or page number.
+  return normalized.length >= 40 || (normalized.length >= 16 && itemCount >= 3)
 }
 
 export function nativeTextIsEnough(text: string, itemCount: number) {
@@ -37,7 +39,13 @@ async function getWorker() {
   if (!workerPromise) {
     emit({ phase: 'loading', progress: 0, status: 'Loading on-device OCR engine…' })
     workerPromise = import('tesseract.js').then(async ({ createWorker, OEM }) => {
+      const base = `${import.meta.env.BASE_URL}ocr`
       const worker = await createWorker('eng', OEM.LSTM_ONLY, {
+        workerPath: `${base}/worker.min.js`,
+        corePath: base,
+        langPath: base,
+        gzip: true,
+        workerBlobURL: false,
         logger: (message) => {
           if (!activeJob) return
           emit({

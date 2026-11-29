@@ -23,7 +23,8 @@ test('publishes canonical SEO metadata and crawler files', () => {
 })
 
 test('production headers block framing and MIME sniffing', () => {
-  assert.equal(header('X-Frame-Options'), 'DENY')
+  // Framing is governed by CSP frame-ancestors (allow-listed portfolio embeds only).
+  assert.equal(header('X-Frame-Options'), '')
   assert.equal(header('X-Content-Type-Options'), 'nosniff')
   assert.equal(header('Referrer-Policy'), 'strict-origin-when-cross-origin')
 })
@@ -32,7 +33,11 @@ test('content security policy blocks plugins and inline executable scripts', () 
   const csp = header('Content-Security-Policy')
   const scriptPolicy = csp.match(/script-src[^;]+/)?.[0] || ''
   assert.match(csp, /object-src 'none'/)
-  assert.match(csp, /frame-ancestors 'none'/)
+  const frameAncestors = csp.match(/frame-ancestors[^;]+/)?.[0] || ''
+  assert.match(frameAncestors, /^frame-ancestors 'self'/)
+  assert.doesNotMatch(frameAncestors, /\*|'none'| https?:\/?\/?\s|data:/)
+  assert.ok(frameAncestors.split(' ').slice(1).every((v) => v === "'self'" || /^https:\/\/[a-z0-9.-]+$/.test(v)), 'frame-ancestors must list explicit https origins only')
+  assert.doesNotMatch(csp, /cdn\.jsdelivr\.net|projectnaptha/, 'OCR assets must be self-hosted')
   assert.match(csp, /base-uri 'self'/)
   assert.match(scriptPolicy, /script-src 'self'/)
   assert.match(scriptPolicy, /'wasm-unsafe-eval'/)
