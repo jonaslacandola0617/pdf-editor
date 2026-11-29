@@ -453,10 +453,12 @@ const UNSAFE_PAGE_MESSAGE = 'This page contains gradients, transparency or other
 async function checkedPageEdit(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, run: () => Promise<ArrayBuffer>, objectRemains: boolean) {
   const before = await listNativePageContent(bytes, pageIndex)
   const result = await run()
-  const regions = before.filter((item) => item.objectIndex === objectIndex).map((item) => item.geometry)
+  // Geometry here is in percent of the page; the checker works in fractions.
+  const fraction = (g: PageContentGeometry) => ({ x: g.x / 100, y: g.y / 100, width: g.width / 100, height: g.height / 100 })
+  const regions = before.filter((item) => item.objectIndex === objectIndex).map((item) => fraction(item.geometry))
   if (objectRemains) {
     const after = await listNativePageContent(result, pageIndex).catch(() => [])
-    regions.push(...after.filter((item) => item.objectIndex === objectIndex).map((item) => item.geometry))
+    regions.push(...after.filter((item) => item.objectIndex === objectIndex).map((item) => fraction(item.geometry)))
   }
   if (await changedOutside(bytes, result, pageIndex, regions) > DAMAGE_THRESHOLD) throw new Error(UNSAFE_PAGE_MESSAGE)
   return result
