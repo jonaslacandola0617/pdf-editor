@@ -173,3 +173,17 @@ body.inline-native-edit-active .stage-top-hint::after {
 /* In-page editors should look like the page, not like chrome */
 .native-inline-text-input, .native-inline-text-input:focus { background: #fff !important; color: #111 !important; border-radius: 2px !important; }
 body.pdf-product-editor .search-box { background: var(--ui-raised) !important; border: 1px solid var(--ui-line-strong) !important; border-radius: 6px !important; }
+
+/* ---- Mobile (<=760px): icon-only chrome actions, readable bottom bar, visible zoom bar ---- */
+@media (max-width: 760px) {
+  body.pdf-product-editor .top-actions .primary,
+  body.pdf-product-editor .editor-toolbar .forge-inspector-toggle {
+    font-size: 0 !important; /* label stays in the accessible name; icon only */
+    width: 40px !important; min-width: 40px !important; padding: 0 !important;
+    display: inline-flex !important; align-items: center; justify-content: center;
+  }
+  body.pdf-product-editor .top-actions .primary svg,
+  body.pdf-product-editor .editor-toolbar .forge-inspector-toggle svg { width: 18px !important; height: 18px !important; }
+  .mobile-workspace-bar button { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; }
+  body.pdf-product-editor .floating-nav { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
+}
