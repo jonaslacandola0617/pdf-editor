@@ -177,7 +177,7 @@ export function ProductExperience() {
   const [renameDraft, setRenameDraft] = useState('')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [paletteQuery, setPaletteQuery] = useState('')
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark')
   const pendingIntent = useRef<ToolIntent>(null)
 
   const refreshDocuments = async () => setDocuments(await listDocuments())

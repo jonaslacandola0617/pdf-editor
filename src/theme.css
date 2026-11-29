@@ -1,0 +1,175 @@
+/*
+ * PDF Forge — design tokens (single source of truth for colour and type).
+ * Loaded last. Dark is the default; light is opt-in via :root[data-theme="light"].
+ * Both the --forge-* (workbench) and --pf-* (product shell) families map to the
+ * same palette so older layers resolve to one coherent look.
+ */
+@import '@fontsource-variable/inter/index.css';
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-bg: #1c1c1e;          /* app background / deepest chrome */
+  --ui-chrome: #252527;      /* top bar, rails */
+  --ui-surface: #2b2b2e;     /* panels */
+  --ui-raised: #343438;      /* inputs, hovered rows */
+  --ui-hover: #3d3d42;
+  --ui-canvas: #323235;      /* area behind the page */
+  --ui-line: rgba(255, 255, 255, .10);
+  --ui-line-strong: rgba(255, 255, 255, .18);
+  --ui-text: #ececef;
+  --ui-muted: #a8a8b1;
+  --ui-faint: #7d7d86;
+  --ui-accent: #4d8dff;
+  --ui-accent-hover: #6ea1ff;
+  --ui-accent-deep: #8db6ff;
+  --ui-accent-soft: rgba(77, 141, 255, .16);
+  --ui-on-accent: #ffffff;
+  --ui-danger: #f26b63;
+  --ui-success: #58c78a;
+  --ui-focus: rgba(110, 161, 255, .75);
+  --ui-shadow-menu: 0 18px 48px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3);
+  --ui-shadow-page: 0 6px 28px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .35);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ui-bg: #f3f3f5;
+  --ui-chrome: #ffffff;
+  --ui-surface: #fafafb;
+  --ui-raised: #ffffff;
+  --ui-hover: #ececef;
+  --ui-canvas: #e2e2e6;
+  --ui-line: rgba(0, 0, 0, .12);
+  --ui-line-strong: rgba(0, 0, 0, .22);
+  --ui-text: #1d1d21;
+  --ui-muted: #55555e;
+  --ui-faint: #81818a;
+  --ui-accent: #1a6bdc;
+  --ui-accent-hover: #1459b8;
+  --ui-accent-deep: #1459b8;
+  --ui-accent-soft: rgba(26, 107, 220, .10);
+  --ui-on-accent: #ffffff;
+  --ui-danger: #c93a32;
+  --ui-success: #1e7a4e;
+  --ui-focus: rgba(26, 107, 220, .55);
+  --ui-shadow-menu: 0 14px 40px rgba(20, 20, 30, .16), 0 2px 8px rgba(20, 20, 30, .08);
+  --ui-shadow-page: 0 4px 22px rgba(20, 20, 30, .18), 0 1px 3px rgba(20, 20, 30, .12);
+}
+
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --ui-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ui-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* --forge-* family */
+  --forge-ink: var(--ui-chrome);
+  --forge-ink-2: var(--ui-surface);
+  --forge-ink-3: var(--ui-raised);
+  --forge-paper: var(--ui-surface);
+  --forge-paper-hi: var(--ui-raised);
+  --forge-paper-low: var(--ui-bg);
+  --forge-paper-deep: var(--ui-hover);
+  --forge-copper: var(--ui-accent);
+  --forge-copper-deep: var(--ui-accent-deep);
+  --forge-copper-soft: var(--ui-accent-soft);
+  --forge-text: var(--ui-text);
+  --forge-muted: var(--ui-muted);
+  --forge-faint: var(--ui-faint);
+  --forge-line: var(--ui-line);
+  --forge-line-strong: var(--ui-line-strong);
+  --forge-green: var(--ui-success);
+  --forge-red: var(--ui-danger);
+  --forge-canvas: var(--ui-canvas);
+  --forge-canvas-deep: var(--ui-bg);
+  --forge-ui: var(--ui-font);
+  --forge-display: var(--ui-font);
+  --forge-mono: var(--ui-font);
+  --forge-shadow-paper: var(--ui-shadow-page);
+  --forge-shadow-menu: var(--ui-shadow-menu);
+
+  /* --pf-* family */
+  --pf-app: var(--ui-bg);
+  --pf-bg: var(--ui-bg);
+  --pf-canvas: var(--ui-canvas);
+  --pf-surface: var(--ui-chrome);
+  --pf-surface-raised: var(--ui-raised);
+  --pf-surface-muted: var(--ui-surface);
+  --pf-surface-soft: var(--ui-surface);
+  --pf-text: var(--ui-text);
+  --pf-text-2: var(--ui-muted);
+  --pf-text-3: var(--ui-faint);
+  --pf-text-secondary: var(--ui-muted);
+  --pf-text-tertiary: var(--ui-faint);
+  --pf-line: var(--ui-line);
+  --pf-line-strong: var(--ui-line-strong);
+  --pf-accent: var(--ui-accent);
+  --pf-accent-hover: var(--ui-accent-hover);
+  --pf-accent-soft: var(--ui-accent-soft);
+  --pf-focus: var(--ui-focus);
+  --pf-success: var(--ui-success);
+  --pf-danger: var(--ui-danger);
+  --pf-shadow-menu: var(--ui-shadow-menu);
+  --pf-shadow-page: var(--ui-shadow-page);
+  --accent: var(--ui-accent);
+  --accent-2: var(--ui-accent-hover);
+}
+
+html, body, #root { background: var(--ui-bg); color: var(--ui-text); font-family: var(--ui-font); }
+body { font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font-family: inherit; }
+
+/* ---- Form controls: legacy layers hard-coded dark inputs ---- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+select, textarea {
+  background: var(--ui-raised) !important;
+  color: var(--ui-text) !important;
+  border-color: var(--ui-line-strong) !important;
+}
+input::placeholder, textarea::placeholder { color: var(--ui-faint) !important; }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--ui-accent); }
+body.pdf-product-editor .floating-nav input { background: var(--ui-raised) !important; border: 1px solid var(--ui-line-strong) !important; }
+.forge-editor-theme { color: var(--ui-muted) !important; }
+body.pdf-product-editor .top-actions .primary { background: var(--ui-accent) !important; color: var(--ui-on-accent) !important; border-color: transparent !important; }
+body.pdf-product-editor .top-actions .primary:hover { background: var(--ui-accent-hover) !important; }
+/* Page thumbnails: calm selection checkbox */
+body.pdf-product-editor .thumb input[type=checkbox], body.pdf-product-editor .thumbnail input[type=checkbox] { width: 16px; height: 16px; }
+body.pdf-product-editor .doc-title input,
+body.pdf-product-editor .search-box input,
+.product-command-search input { background: transparent !important; border-color: transparent !important; }
+.forge-dock-actions > .forge-dock-more { color: var(--ui-text) !important; }
+
+/* ---- Acrobat-style chrome: calm hierarchy, no editorial micro-labels ---- */
+.forge-switch-label,
+.forge-editor-switch > button i,
+body.pdf-product-editor .doc-title::before { display: none !important; }
+body.pdf-product-editor .doc-title > span,
+body.pdf-product-editor .doc-title small { color: var(--ui-faint) !important; }
+
+/* Rounded, consistent controls (legacy layers forced square corners) */
+body.pdf-product-editor button:not(.thumb):not(.page-thumb),
+body.pdf-product-editor input:not([type=checkbox]):not([type=radio]),
+body.pdf-product-editor select,
+body.pdf-product-editor textarea { border-radius: 6px !important; }
+body.pdf-product-editor .floating-nav { border-radius: 10px !important; border-top-width: 1px !important; border-top-color: var(--ui-line-strong) !important; }
+body.pdf-product-editor .forge-editor-switch > button { border-radius: 6px !important; }
+
+/* Single, quiet hint while editing text inline (was two overlapping messages) */
+body.inline-native-edit-active .stage-top-hint { font-size: 0 !important; }
+body.inline-native-edit-active .stage-top-hint::after {
+  content: 'Editing text · click outside to apply · Esc to cancel' !important;
+  font-size: 12px !important;
+}
+.stage-top-hint {
+  background: var(--ui-chrome) !important;
+  color: var(--ui-text) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ui-shadow-menu) !important;
+  font-family: var(--ui-font) !important;
+  letter-spacing: 0 !important;
+}
+/* In-page editors should look like the page, not like chrome */
+.native-inline-text-input, .native-inline-text-input:focus { background: #fff !important; color: #111 !important; border-radius: 2px !important; }
+body.pdf-product-editor .search-box { background: var(--ui-raised) !important; border: 1px solid var(--ui-line-strong) !important; border-radius: 6px !important; }

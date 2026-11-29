@@ -17,6 +17,7 @@
     "test:all": "npm run test:unit && npm run build && npm run test:browser"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
     "@hyzyla/pdfium": "2.1.13",
     "@tesseract.js-data/eng": "1.0.0",
     "idb": "8.0.3",

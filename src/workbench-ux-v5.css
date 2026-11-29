@@ -10,32 +10,32 @@
 body.pdf-product-editor .doc-title input { font-size: 13.5px !important; }
 body.pdf-product-editor .doc-title::before,
 body.pdf-product-editor .doc-title > span,
-body.pdf-product-editor .document-save-state { font-size: 9.5px !important; }
+body.pdf-product-editor .document-save-state { font-size: 12px !important; }
 .forge-editor-switch > button { font-size: 12px !important; }
-.forge-editor-switch > button i { font-size: 8.5px !important; }
-.forge-switch-label { font-size: 7.5px !important; }
+.forge-editor-switch > button i { font-size: 12px !important; }
+.forge-switch-label { font-size: 11px !important; }
 body.pdf-product-editor .forge-context-bar .tool-group button,
 body.pdf-product-editor .forge-context-bar > .soft-btn,
 .forge-navigator-toggle,
 .forge-inspector-toggle { font-size: 12px !important; }
-body.pdf-product-editor .forge-context-bar .search-box input { font-size: 11.5px !important; }
+body.pdf-product-editor .forge-context-bar .search-box input { font-size: 12px !important; }
 .forge-navigator-tabs button,
 .forge-navigator-tabs .nav-extras-launcher span { font-size: 12px !important; }
 body.pdf-product-editor .panel-heading h3 { font-size: 22px !important; }
-body.pdf-product-editor .panel-heading .eyebrow { font-size: 8.5px !important; }
+body.pdf-product-editor .panel-heading .eyebrow { font-size: 12px !important; }
 body.pdf-product-editor .panel-supporting-copy,
 body.pdf-product-editor .right-help p,
 body.pdf-product-editor .native-edit-note,
-body.pdf-product-editor .native-edit-meta { font-size: 11.5px !important; }
+body.pdf-product-editor .native-edit-meta { font-size: 12px !important; }
 body.pdf-product-editor .property-section > span,
 body.pdf-product-editor .property-field,
 body.pdf-product-editor .meta-form label,
-body.pdf-product-editor .form-field { font-size: 11px !important; }
+body.pdf-product-editor .form-field { font-size: 12px !important; }
 body.pdf-product-editor .page-actions-grid button,
 body.pdf-product-editor .page-select-toolbar,
-body.pdf-product-editor .bulk-page-actions button { font-size: 11px !important; }
-body.pdf-product-editor .thumb-label { font-size: 11px !important; }
-body.pdf-product-editor .floating-nav span { font-size: 10px !important; }
+body.pdf-product-editor .bulk-page-actions button { font-size: 12px !important; }
+body.pdf-product-editor .thumb-label { font-size: 12px !important; }
+body.pdf-product-editor .floating-nav span { font-size: 12px !important; }
 
 /* The appearance toggle is a real flex item after the top actions, never an
    absolutely-positioned overlay on top of Save/Export. */
@@ -90,7 +90,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   align-items: center;
   justify-content: space-between;
   color: var(--forge-faint);
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   letter-spacing: .12em;
 }
 .forge-context-menu header button {
@@ -124,8 +124,8 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   flex-direction: column;
   gap: 3px;
 }
-.forge-context-menu strong { font-size: 11px; font-weight: 700; }
-.forge-context-menu small { color: var(--forge-muted); font-size: 9px; line-height: 1.35; }
+.forge-context-menu strong { font-size: 12px; font-weight: 700; }
+.forge-context-menu small { color: var(--forge-muted); font-size: 12px; line-height: 1.35; }
 .forge-context-separator { height: 1px; margin: 5px 3px; background: var(--forge-line); }
 .page-scroll.view-single { overscroll-behavior: contain; }
 
@@ -207,7 +207,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .advanced-focus-modal > header h2,
 .object-focus-modal > header h2 { font-size: 30px !important; }
 .advanced-focus-modal > header p,
-.object-focus-modal > header p { max-width: 650px; font-size: 11.5px !important; }
+.object-focus-modal > header p { max-width: 650px; font-size: 12px !important; }
 .advanced-focus-modal > footer,
 .object-focus-modal > footer {
   flex: 0 0 40px;
@@ -218,7 +218,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   align-items: center;
   gap: 7px;
   color: var(--forge-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .advanced-focus-layout,
 .object-focus-layout {
@@ -264,7 +264,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .advanced-category-rail i,
 .object-category-rail i {
   color: var(--forge-copper);
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
 }
 .object-category-rail svg { color: var(--forge-copper); }
@@ -278,7 +278,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .advanced-category-rail strong,
 .object-category-rail strong { font-size: 12px; font-weight: 700; }
 .advanced-category-rail small,
-.object-category-rail small { color: rgba(255,255,255,.38); font-size: 9.5px; line-height: 1.4; }
+.object-category-rail small { color: rgba(255,255,255,.38); font-size: 12px; line-height: 1.4; }
 
 .advanced-tool-rail,
 .object-tool-rail {
@@ -299,7 +299,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .advanced-tool-rail > div > span,
 .object-tool-rail > div > span {
   color: var(--forge-copper);
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   letter-spacing: .1em;
 }
 .advanced-tool-rail > div > strong,
@@ -317,7 +317,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   align-items: center;
   gap: 8px;
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .advanced-tool-rail > button:hover,
@@ -368,7 +368,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .object-tool-pane header p {
   margin: 0;
   color: var(--forge-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
 }
 .advanced-tool-content,
@@ -389,7 +389,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   flex-direction: column;
   gap: 7px;
   color: var(--forge-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .advanced-focus-form input:not([type="range"]),
@@ -410,7 +410,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   border-radius: 2px;
   background: var(--forge-paper);
   color: var(--forge-text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 .advanced-focus-form button:hover { border-color: var(--forge-copper); background: var(--forge-paper-low); }
@@ -446,7 +446,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .object-tool-content button,
 .object-tool-content input,
 .object-tool-content select,
-.object-tool-content textarea { font-size: 11px !important; }
+.object-tool-content textarea { font-size: 12px !important; }
 
 @media (max-width: 900px) {
   .advanced-focus-modal,
@@ -491,7 +491,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 }
 
 @media (max-width: 980px) and (min-width: 761px) {
-  .forge-editor-switch > button { min-width: 61px !important; font-size: 10.5px !important; }
+  .forge-editor-switch > button { min-width: 61px !important; font-size: 12px !important; }
   body.pdf-product-editor .top-actions .soft-btn { padding-inline: 9px !important; }
 }
 

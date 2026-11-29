@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap');
 
 /*
  * PDF Forge — Forge Workbench
@@ -44,7 +43,7 @@
   --forge-copper: #d17b50;
   --forge-copper-deep: #e59a75;
   --forge-copper-soft: rgba(209, 123, 80, .14);
-  --forge-text: #f0e9dd;
+  --forge-text: var(--ui-text);
   --forge-muted: #aea597;
   --forge-faint: #756e64;
   --forge-line: rgba(238, 231, 218, .11);
@@ -106,10 +105,10 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(180deg, rgba(255,255,255,.025), transparent 18%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ui-text) 2%, transparent), transparent 18%),
     var(--forge-ink);
-  color: #eee7dc;
-  border-right: 1px solid rgba(255,255,255,.07);
+  color: var(--ui-text);
+  border-right: 1px solid color-mix(in srgb, var(--ui-text) 7%, transparent);
 }
 
 .forge-brand {
@@ -126,11 +125,11 @@ body.pdf-product-home .welcome > .forge-product-root {
   position: relative;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.22);
-  color: #f4ede3;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 22%, transparent);
+  color: var(--ui-text);
   background:
-    linear-gradient(145deg, rgba(255,255,255,.05), transparent 58%),
-    #201e1a;
+    linear-gradient(145deg, color-mix(in srgb, var(--ui-text) 5%, transparent), transparent 58%),
+    var(--ui-raised);
   box-shadow: inset 0 0 0 3px #181713;
 }
 
@@ -152,15 +151,15 @@ body.pdf-product-home .welcome > .forge-product-root {
   position: absolute;
   left: 6px;
   bottom: 5px;
-  font: 500 6px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   letter-spacing: .18em;
   font-style: normal;
-  color: rgba(255,255,255,.5);
+  color: color-mix(in srgb, var(--ui-text) 50%, transparent);
 }
 
 .forge-brand-copy { display: flex; flex-direction: column; gap: 2px; }
-.forge-brand-copy strong { font-size: 11px; line-height: 1.2; letter-spacing: -.02em; color: #f0e9de; }
-.forge-brand-copy small { font: 400 7px/1.3 var(--forge-mono); text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.37); }
+.forge-brand-copy strong { font-size: 12px; line-height: 1.2; letter-spacing: -.02em; color: var(--ui-text); }
+.forge-brand-copy small { font: 400 11px/1.3 var(--forge-mono); text-transform: uppercase; letter-spacing: .08em; color: color-mix(in srgb, var(--ui-text) 37%, transparent); }
 
 .forge-mast-nav {
   display: flex;
@@ -174,7 +173,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   padding: 8px 6px 8px 28px;
   border: 0;
   background: transparent;
-  color: rgba(255,255,255,.46);
+  color: color-mix(in srgb, var(--ui-text) 46%, transparent);
   display: grid;
   grid-template-columns: 19px minmax(0,1fr);
   grid-template-rows: auto auto;
@@ -190,26 +189,26 @@ body.pdf-product-home .welcome > .forge-product-root {
   top: 8px;
   bottom: 8px;
   width: 1px;
-  background: rgba(255,255,255,.12);
+  background: color-mix(in srgb, var(--ui-text) 12%, transparent);
 }
 .forge-mast-nav button > span {
   position: absolute;
   left: 7px;
   top: 10px;
-  font: 400 7px/1 var(--forge-mono);
-  color: rgba(255,255,255,.28);
+  font: 400 11px/1 var(--forge-mono);
+  color: color-mix(in srgb, var(--ui-text) 28%, transparent);
 }
 .forge-mast-nav button svg { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
 .forge-mast-nav button em {
   grid-column: 2;
   align-self: center;
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 600;
   letter-spacing: -.01em;
 }
-.forge-mast-nav button:hover { background: rgba(255,255,255,.045); color: rgba(255,255,255,.82); }
-.forge-mast-nav button.active { background: rgba(255,255,255,.055); color: #fff; }
+.forge-mast-nav button:hover { background: color-mix(in srgb, var(--ui-text) 4%, transparent); color: color-mix(in srgb, var(--ui-text) 82%, transparent); }
+.forge-mast-nav button.active { background: var(--ui-hover); color: var(--ui-text); }
 .forge-mast-nav button.active::before { width: 3px; background: var(--forge-copper); }
 .forge-mast-nav button.active > span { color: var(--forge-copper); }
 
@@ -220,7 +219,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   gap: 7px;
   align-items: center;
   padding: 12px 5px 2px;
-  border-top: 1px solid rgba(255,255,255,.09);
+  border-top: 1px solid color-mix(in srgb, var(--ui-text) 9%, transparent);
 }
 .forge-local-dot {
   width: 6px;
@@ -230,8 +229,8 @@ body.pdf-product-home .welcome > .forge-product-root {
   box-shadow: 0 0 0 3px rgba(126,154,128,.1);
 }
 .forge-mast-foot div { display: flex; flex-direction: column; gap: 2px; }
-.forge-mast-foot strong { font-size: 8px; font-weight: 600; color: rgba(255,255,255,.68); }
-.forge-mast-foot small { font: 400 6.5px/1 var(--forge-mono); color: rgba(255,255,255,.3); }
+.forge-mast-foot strong { font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--ui-text) 68%, transparent); }
+.forge-mast-foot small { font: 400 11px/1 var(--forge-mono); color: color-mix(in srgb, var(--ui-text) 30%, transparent); }
 
 .forge-product-surface {
   min-width: 0;
@@ -243,8 +242,8 @@ body.pdf-product-home .welcome > .forge-product-root {
 }
 :root[data-theme="dark"] .forge-product-surface {
   background:
-    linear-gradient(90deg, rgba(255,255,255,.017) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, color-mix(in srgb, var(--ui-text) 2%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(color-mix(in srgb, var(--ui-text) 2%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
     var(--forge-paper);
 }
 
@@ -265,7 +264,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: flex;
   align-items: center;
   gap: 7px;
-  font: 500 9px/1 var(--forge-mono);
+  font: 500 12px/1 var(--forge-mono);
   text-transform: uppercase;
   letter-spacing: .07em;
 }
@@ -285,7 +284,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .forge-quiet-action:hover,
 .forge-theme-switch:hover { color: var(--forge-text); background: color-mix(in srgb, var(--forge-text) 5%, transparent); }
@@ -294,7 +293,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   border: 1px solid var(--forge-line);
   color: var(--forge-faint);
   background: var(--forge-paper-hi);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
 }
 .forge-theme-switch { width: 32px; height: 32px; display: grid; place-items: center; }
 
@@ -316,7 +315,7 @@ body.pdf-product-home .welcome > .forge-product-root {
 .forge-folio-label,
 .forge-section-head > div > span,
 .forge-tray-index {
-  font: 500 8px/1.2 var(--forge-mono);
+  font: 500 11px/1.2 var(--forge-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--forge-faint);
@@ -355,15 +354,15 @@ body.pdf-product-home .welcome > .forge-product-root {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: -.01em;
 }
 .forge-primary-action {
   border: 1px solid var(--forge-ink);
   background: var(--forge-ink);
-  color: #f4eee3;
-  box-shadow: inset 0 -2px 0 rgba(255,255,255,.04);
+  color: var(--ui-text);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ui-text) 4%, transparent);
 }
 .forge-primary-action:hover { background: var(--forge-copper-deep); border-color: var(--forge-copper-deep); }
 .forge-secondary-action,
@@ -413,7 +412,7 @@ body.pdf-product-home .welcome > .forge-product-root {
 }
 .forge-tray-copy { display: flex; flex-direction: column; gap: 7px; }
 .forge-tray-copy strong { font: 400 25px/1.05 var(--forge-display); letter-spacing: -.025em; }
-.forge-tray-copy small { max-width: 390px; color: var(--forge-muted); font-size: 10px; line-height: 1.6; }
+.forge-tray-copy small { max-width: 390px; color: var(--forge-muted); font-size: 12px; line-height: 1.6; }
 
 .forge-home-body {
   display: grid;
@@ -444,7 +443,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 .forge-section-head > button:hover,
@@ -462,7 +461,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   height: 34px;
   padding: 0 7px;
   color: var(--forge-faint);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   text-transform: uppercase;
   letter-spacing: .08em;
   border-bottom: 1px solid var(--forge-line);
@@ -476,7 +475,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   background: transparent;
   color: var(--forge-muted);
   text-align: left;
-  font-size: 9px;
+  font-size: 12px;
   transition: background .14s ease, color .14s ease;
 }
 .forge-ledger-row:hover { background: color-mix(in srgb, var(--forge-text) 4%, transparent); color: var(--forge-text); }
@@ -489,7 +488,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   align-items: center;
 }
 .forge-ledger-doc > b {
-  font: 400 7px/1 var(--forge-mono);
+  font: 400 11px/1 var(--forge-mono);
   color: var(--forge-faint);
 }
 .forge-ledger-doc > strong {
@@ -498,7 +497,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--forge-text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .forge-pdf-glyph {
@@ -509,7 +508,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   border: 1px solid var(--forge-line-strong);
   background: var(--forge-paper-hi);
   color: var(--forge-copper);
-  font: 500 6.5px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--forge-text) 5%, transparent);
 }
@@ -524,11 +523,11 @@ body.pdf-product-home .welcome > .forge-product-root {
   justify-content: center;
   border-bottom: 1px solid var(--forge-line);
 }
-.forge-empty-ledger > span { font: 500 7px/1 var(--forge-mono); letter-spacing: .1em; color: var(--forge-faint); }
+.forge-empty-ledger > span { font: 500 11px/1 var(--forge-mono); letter-spacing: .1em; color: var(--forge-faint); }
 .forge-empty-ledger strong,
 .forge-empty-archive strong { margin-top: 8px; font: 400 25px/1.1 var(--forge-display); }
 .forge-empty-ledger p,
-.forge-empty-archive p { max-width: 510px; margin: 8px 0 17px; color: var(--forge-muted); font-size: 10px; line-height: 1.6; }
+.forge-empty-archive p { max-width: 510px; margin: 8px 0 17px; color: var(--forge-muted); font-size: 12px; line-height: 1.6; }
 
 .forge-task-index {
   min-width: 0;
@@ -551,11 +550,11 @@ body.pdf-product-home .welcome > .forge-product-root {
   text-align: left;
 }
 .forge-task-list > button:hover { background: color-mix(in srgb, var(--forge-text) 4%, transparent); }
-.forge-task-number { font: 400 7px/1 var(--forge-mono); color: var(--forge-faint); }
+.forge-task-number { font: 400 11px/1 var(--forge-mono); color: var(--forge-faint); }
 .forge-task-icon { color: var(--forge-copper); display: grid; place-items: center; }
 .forge-task-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.forge-task-copy strong { font-size: 10px; font-weight: 650; }
-.forge-task-copy small { color: var(--forge-muted); font-size: 8.5px; line-height: 1.45; }
+.forge-task-copy strong { font-size: 12px; font-weight: 650; }
+.forge-task-copy small { color: var(--forge-muted); font-size: 12px; line-height: 1.45; }
 .forge-task-list > button > svg { color: var(--forge-faint); }
 .forge-all-tools-link { margin-top: 15px; padding: 0; }
 
@@ -568,7 +567,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   justify-content: space-between;
   gap: 18px;
   color: var(--forge-faint);
-  font: 400 7.5px/1 var(--forge-mono);
+  font: 400 11px/1 var(--forge-mono);
   text-transform: uppercase;
   letter-spacing: .06em;
 }
@@ -613,7 +612,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   outline: 0;
   background: transparent;
   color: var(--forge-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 .forge-search-field input::placeholder { color: var(--forge-faint); }
 .forge-archive-controls { display: flex; align-items: center; gap: 10px; }
@@ -625,7 +624,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   border: 0;
   background: transparent;
   color: var(--forge-faint);
-  font-size: 9px;
+  font-size: 12px;
 }
 .forge-filter-set button { padding: 0 9px; border-bottom: 1px solid transparent; }
 .forge-filter-set button.active { color: var(--forge-text); border-bottom-color: var(--forge-copper); }
@@ -640,10 +639,10 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   text-transform: uppercase;
 }
-.forge-sort select { border: 0; background: transparent; color: var(--forge-text); font: 500 8px/1 var(--forge-ui); }
+.forge-sort select { border: 0; background: transparent; color: var(--forge-text); font: 500 11px/1 var(--forge-ui); }
 
 .forge-document-archive.list { width: 100%; }
 .forge-archive-head {
@@ -655,7 +654,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   padding: 0 7px 0 74px;
   border-bottom: 1px solid var(--forge-line);
   color: var(--forge-faint);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   text-transform: uppercase;
   letter-spacing: .08em;
 }
@@ -678,7 +677,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   text-align: left;
 }
 .forge-archive-item:hover { background: color-mix(in srgb, var(--forge-text) 4%, transparent); }
-.forge-archive-index { font: 400 7px/1 var(--forge-mono); color: var(--forge-faint); }
+.forge-archive-index { font: 400 11px/1 var(--forge-mono); color: var(--forge-faint); }
 .forge-pdf-sheet {
   width: 31px;
   height: 40px;
@@ -691,14 +690,14 @@ body.pdf-product-home .welcome > .forge-product-root {
   gap: 3px;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--forge-text) 5%, transparent);
 }
-.forge-pdf-sheet i { color: var(--forge-copper); font: 500 6px/1 var(--forge-mono); font-style: normal; }
-.forge-pdf-sheet b { color: var(--forge-faint); font: 400 6px/1 var(--forge-mono); }
+.forge-pdf-sheet i { color: var(--forge-copper); font: 500 11px/1 var(--forge-mono); font-style: normal; }
+.forge-pdf-sheet b { color: var(--forge-faint); font: 400 11px/1 var(--forge-mono); }
 .forge-archive-name { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.forge-archive-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 600; }
-.forge-archive-name small { display: none; color: var(--forge-muted); font-size: 8px; }
+.forge-archive-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.forge-archive-name small { display: none; color: var(--forge-muted); font-size: 11px; }
 .forge-archive-pages,
 .forge-archive-size,
-.forge-archive-date { color: var(--forge-muted); font-size: 9px; }
+.forge-archive-date { color: var(--forge-muted); font-size: 12px; }
 .forge-star-action,
 .forge-more-action {
   position: absolute;
@@ -736,7 +735,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   background: transparent;
   color: var(--forge-text);
   text-align: left;
-  font-size: 9px;
+  font-size: 12px;
 }
 .forge-row-menu button:hover { background: var(--forge-paper-low); }
 .forge-row-menu button.danger { margin-top: 4px; border-top: 1px solid var(--forge-line); color: var(--forge-red); display: flex; align-items: center; gap: 6px; }
@@ -786,7 +785,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   align-items: baseline;
   border-bottom: 1px solid var(--forge-line-strong);
 }
-.forge-tool-chapter > header span { font: 500 8px/1 var(--forge-mono); color: var(--forge-copper); }
+.forge-tool-chapter > header span { font: 500 11px/1 var(--forge-mono); color: var(--forge-copper); }
 .forge-tool-chapter > header h2 { margin: 0; font: 400 25px/1 var(--forge-display); }
 .forge-tool-chapter > div > button {
   width: 100%;
@@ -803,11 +802,11 @@ body.pdf-product-home .welcome > .forge-product-root {
   text-align: left;
 }
 .forge-tool-chapter > div > button:hover { background: color-mix(in srgb, var(--forge-text) 4%, transparent); }
-.forge-tool-code { font: 400 7px/1 var(--forge-mono); color: var(--forge-faint); }
+.forge-tool-code { font: 400 11px/1 var(--forge-mono); color: var(--forge-faint); }
 .forge-tool-icon { color: var(--forge-copper); display: grid; place-items: center; }
 .forge-tool-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.forge-tool-copy strong { font-size: 10.5px; font-weight: 650; }
-.forge-tool-copy small { color: var(--forge-muted); font-size: 8.5px; line-height: 1.5; }
+.forge-tool-copy strong { font-size: 12px; font-weight: 650; }
+.forge-tool-copy small { color: var(--forge-muted); font-size: 12px; line-height: 1.5; }
 .forge-tool-chapter > div > button > svg { color: var(--forge-faint); }
 .forge-capability-rule {
   margin-top: 24px;
@@ -818,7 +817,7 @@ body.pdf-product-home .welcome > .forge-product-root {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 9px;
+  font-size: 12px;
 }
 .forge-capability-rule svg { color: var(--forge-green); }
 
@@ -836,10 +835,10 @@ body.pdf-product-editor .topbar {
   min-height: 68px !important;
   padding: 0 13px !important;
   background:
-    linear-gradient(180deg, rgba(255,255,255,.025), transparent),
+    linear-gradient(180deg, color-mix(in srgb, var(--ui-text) 2%, transparent), transparent),
     var(--forge-ink) !important;
-  border-bottom: 1px solid rgba(255,255,255,.08) !important;
-  color: #f2eadf !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-text) 8%, transparent) !important;
+  color: var(--ui-text) !important;
   box-shadow: none !important;
 }
 
@@ -847,31 +846,31 @@ body.pdf-product-editor .brand.compact {
   width: 128px !important;
   min-width: 128px !important;
   gap: 8px !important;
-  color: #efe8dd !important;
-  font-size: 10px !important;
+  color: var(--ui-text) !important;
+  font-size: 12px !important;
   font-weight: 650 !important;
 }
 body.pdf-product-editor .brand.compact .brand-mark {
   width: 34px !important;
   height: 39px !important;
   border-radius: 0 !important;
-  border: 1px solid rgba(255,255,255,.22) !important;
-  background: #201e1a !important;
-  color: #f2eadf !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 22%, transparent) !important;
+  background: var(--ui-raised) !important;
+  color: var(--ui-text) !important;
   box-shadow: inset 0 0 0 2px var(--forge-ink) !important;
   font: 400 22px/1 var(--forge-display) !important;
 }
 body.pdf-product-editor .doc-title {
   min-width: 180px !important;
   padding: 0 0 0 13px !important;
-  border-left: 1px solid rgba(255,255,255,.11) !important;
+  border-left: 1px solid color-mix(in srgb, var(--ui-text) 11%, transparent) !important;
 }
 body.pdf-product-editor .doc-title::before {
   content: "ACTIVE DOCUMENT" !important;
   display: block !important;
   margin-bottom: 3px !important;
-  color: rgba(255,255,255,.31) !important;
-  font: 500 6.5px/1 var(--forge-mono) !important;
+  color: color-mix(in srgb, var(--ui-text) 31%, transparent) !important;
+  font: 500 11px/1 var(--forge-mono) !important;
   letter-spacing: .1em !important;
 }
 body.pdf-product-editor .doc-title input {
@@ -880,15 +879,15 @@ body.pdf-product-editor .doc-title input {
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
-  color: #f3ece1 !important;
-  font-size: 10px !important;
+  color: var(--ui-text) !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
 }
 body.pdf-product-editor .doc-title > span {
   position: static !important;
   display: block;
-  color: rgba(255,255,255,.35) !important;
-  font: 400 7px/1.2 var(--forge-mono) !important;
+  color: color-mix(in srgb, var(--ui-text) 35%, transparent) !important;
+  font: 400 11px/1.2 var(--forge-mono) !important;
 }
 
 .forge-editor-switch {
@@ -901,16 +900,16 @@ body.pdf-product-editor .doc-title > span {
   display: flex;
   align-items: stretch;
   gap: 0;
-  color: rgba(255,255,255,.55);
-  border-left: 1px solid rgba(255,255,255,.1);
-  border-right: 1px solid rgba(255,255,255,.1);
+  color: color-mix(in srgb, var(--ui-text) 55%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent);
 }
 .forge-switch-label {
   display: flex;
   align-items: center;
   padding: 0 11px;
-  color: rgba(255,255,255,.26);
-  font: 500 6.5px/1 var(--forge-mono);
+  color: color-mix(in srgb, var(--ui-text) 26%, transparent);
+  font: 500 11px/1 var(--forge-mono);
   letter-spacing: .1em;
 }
 .forge-editor-switch > button {
@@ -919,18 +918,18 @@ body.pdf-product-editor .doc-title > span {
   padding: 0 10px;
   border: 0;
   background: transparent;
-  color: rgba(255,255,255,.48);
+  color: color-mix(in srgb, var(--ui-text) 48%, transparent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 .forge-editor-switch > button i {
-  font: 400 6.5px/1 var(--forge-mono);
+  font: 400 11px/1 var(--forge-mono);
   font-style: normal;
-  color: rgba(255,255,255,.22);
+  color: color-mix(in srgb, var(--ui-text) 22%, transparent);
 }
 .forge-editor-switch > button::after {
   content: "";
@@ -941,23 +940,23 @@ body.pdf-product-editor .doc-title > span {
   height: 2px;
   background: transparent;
 }
-.forge-editor-switch > button:hover { color: rgba(255,255,255,.82); }
-.forge-editor-switch > button.active { color: #fff; }
+.forge-editor-switch > button:hover { color: color-mix(in srgb, var(--ui-text) 82%, transparent); }
+.forge-editor-switch > button.active { color: var(--ui-text); }
 .forge-editor-switch > button.active i { color: var(--forge-copper); }
 .forge-editor-switch > button.active::after { background: var(--forge-copper); }
 .forge-editor-switch .forge-command-trigger {
   min-width: auto;
   margin-left: 6px;
   padding: 0 10px;
-  border-left: 1px solid rgba(255,255,255,.1);
-  color: rgba(255,255,255,.45);
+  border-left: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent);
+  color: color-mix(in srgb, var(--ui-text) 45%, transparent);
 }
 .forge-command-trigger kbd {
   padding: 3px 4px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.04);
-  font: 400 6px/1 var(--forge-mono);
-  color: rgba(255,255,255,.34);
+  border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+  background: color-mix(in srgb, var(--ui-text) 4%, transparent);
+  font: 400 11px/1 var(--forge-mono);
+  color: color-mix(in srgb, var(--ui-text) 34%, transparent);
 }
 .forge-editor-theme {
   position: absolute;
@@ -968,11 +967,11 @@ body.pdf-product-editor .doc-title > span {
   height: 30px;
   border: 0;
   background: transparent;
-  color: rgba(255,255,255,.4);
+  color: color-mix(in srgb, var(--ui-text) 40%, transparent);
   display: grid;
   place-items: center;
 }
-.forge-editor-theme:hover { color: #fff; background: rgba(255,255,255,.05); }
+.forge-editor-theme:hover { color: var(--ui-text); background: var(--ui-hover); }
 
 body.pdf-product-editor .top-actions {
   margin-left: auto !important;
@@ -981,8 +980,8 @@ body.pdf-product-editor .top-actions {
 body.pdf-product-editor .document-save-state {
   min-width: auto !important;
   margin-right: 4px;
-  color: rgba(255,255,255,.35) !important;
-  font: 400 7px/1 var(--forge-mono) !important;
+  color: color-mix(in srgb, var(--ui-text) 35%, transparent) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
 }
 body.pdf-product-editor .document-save-state.saved svg { color: #879d83 !important; }
 body.pdf-product-editor .top-actions .icon-btn,
@@ -992,18 +991,18 @@ body.pdf-product-editor .top-actions .primary {
   min-width: 34px !important;
   border-radius: 2px !important;
   box-shadow: none !important;
-  font-size: 8.5px !important;
+  font-size: 12px !important;
 }
 body.pdf-product-editor .top-actions .icon-btn {
   border: 0 !important;
   background: transparent !important;
-  color: rgba(255,255,255,.42) !important;
+  color: color-mix(in srgb, var(--ui-text) 42%, transparent) !important;
 }
-body.pdf-product-editor .top-actions .icon-btn:hover { color: #fff !important; background: rgba(255,255,255,.05) !important; }
+body.pdf-product-editor .top-actions .icon-btn:hover { color: var(--ui-text) !important; background: var(--ui-hover) !important; }
 body.pdf-product-editor .top-actions .soft-btn {
-  border: 1px solid rgba(255,255,255,.13) !important;
-  background: rgba(255,255,255,.04) !important;
-  color: rgba(255,255,255,.72) !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 13%, transparent) !important;
+  background: color-mix(in srgb, var(--ui-text) 4%, transparent) !important;
+  color: color-mix(in srgb, var(--ui-text) 72%, transparent) !important;
 }
 body.pdf-product-editor .top-actions .primary {
   border: 1px solid var(--forge-copper) !important;
@@ -1018,7 +1017,7 @@ body.pdf-product-editor .workspace {
 
 body.pdf-product-editor .rail {
   padding: 10px 6px !important;
-  border-right: 1px solid rgba(255,255,255,.07) !important;
+  border-right: 1px solid color-mix(in srgb, var(--ui-text) 7%, transparent) !important;
   background: var(--forge-ink) !important;
 }
 body.pdf-product-editor .rail button {
@@ -1027,7 +1026,7 @@ body.pdf-product-editor .rail button {
   height: 39px !important;
   margin: 0 auto 4px !important;
   border-radius: 0 !important;
-  color: rgba(255,255,255,.34) !important;
+  color: color-mix(in srgb, var(--ui-text) 34%, transparent) !important;
 }
 body.pdf-product-editor .rail button::before {
   content: "" !important;
@@ -1039,8 +1038,8 @@ body.pdf-product-editor .rail button::before {
   height: auto !important;
   background: transparent !important;
 }
-body.pdf-product-editor .rail button:hover { color: rgba(255,255,255,.8) !important; background: rgba(255,255,255,.04) !important; }
-body.pdf-product-editor .rail button.active { color: #fff !important; background: rgba(255,255,255,.055) !important; box-shadow: none !important; }
+body.pdf-product-editor .rail button:hover { color: color-mix(in srgb, var(--ui-text) 80%, transparent) !important; background: color-mix(in srgb, var(--ui-text) 4%, transparent) !important; }
+body.pdf-product-editor .rail button.active { color: var(--ui-text) !important; background: var(--ui-hover) !important; box-shadow: none !important; }
 body.pdf-product-editor .rail button.active::before { background: var(--forge-copper) !important; }
 
 body.pdf-product-editor .left-panel,
@@ -1065,7 +1064,7 @@ body.pdf-product-editor .panel-heading {
 }
 body.pdf-product-editor .panel-heading .eyebrow {
   color: var(--forge-copper) !important;
-  font: 500 6px/1 var(--forge-mono) !important;
+  font: 500 11px/1 var(--forge-mono) !important;
   letter-spacing: .1em !important;
 }
 body.pdf-product-editor .panel-heading h3 {
@@ -1081,9 +1080,9 @@ body.pdf-product-editor .panel-heading > span {
   border-radius: 0 !important;
   background: transparent !important;
   color: var(--forge-muted) !important;
-  font: 400 7px/1 var(--forge-mono) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
 }
-body.pdf-product-editor .panel-supporting-copy { color: var(--forge-muted) !important; font-size: 9px !important; line-height: 1.55 !important; }
+body.pdf-product-editor .panel-supporting-copy { color: var(--forge-muted) !important; font-size: 12px !important; line-height: 1.55 !important; }
 
 body.pdf-product-editor .editor-column {
   background: var(--forge-canvas) !important;
@@ -1120,17 +1119,17 @@ body.pdf-product-editor .editor-toolbar .tool-group button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 8.5px !important;
+  font-size: 12px !important;
   white-space: nowrap;
 }
 body.pdf-product-editor .editor-toolbar .tool-group button:hover { background: var(--forge-paper-low) !important; color: var(--forge-text) !important; }
 body.pdf-product-editor .editor-toolbar .tool-group button.active {
   background: var(--forge-ink) !important;
-  color: #f3ece1 !important;
+  color: var(--ui-text) !important;
   box-shadow: none !important;
 }
 body.pdf-product-editor .editor-toolbar .tool-group button svg { width: 15px !important; height: 15px !important; }
-body.pdf-product-editor .editor-toolbar .tool-group button::after { display: none; font-size: 8px; font-weight: 650; }
+body.pdf-product-editor .editor-toolbar .tool-group button::after { display: none; font-size: 11px; font-weight: 650; }
 
 /* Progressive disclosure: each workflow exposes the tools needed for the current task. */
 body[data-pdf-mode="edit"] .editor-toolbar .tool-group button:not([title="Select"]):not([title="Edit existing text"]):not([title="Add text"]) { display: none !important; }
@@ -1162,7 +1161,7 @@ body.pdf-product-editor .search-box {
   background: transparent !important;
   color: var(--forge-faint) !important;
 }
-body.pdf-product-editor .search-box input { color: var(--forge-text) !important; font-size: 8.5px !important; }
+body.pdf-product-editor .search-box input { color: var(--forge-text) !important; font-size: 12px !important; }
 body.pdf-product-editor .search-box input::placeholder { color: var(--forge-faint) !important; }
 body.pdf-product-editor .editor-toolbar > .soft-btn {
   height: 35px !important;
@@ -1172,7 +1171,7 @@ body.pdf-product-editor .editor-toolbar > .soft-btn {
   background: transparent !important;
   color: var(--forge-muted) !important;
   box-shadow: none !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 body.pdf-product-editor .editor-toolbar > .soft-btn:hover { background: var(--forge-paper-low) !important; color: var(--forge-text) !important; }
 
@@ -1182,8 +1181,8 @@ body.pdf-product-editor .page-scroll {
 }
 body.pdf-product-editor .document-stage {
   background-image:
-    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px) !important;
+    linear-gradient(color-mix(in srgb, var(--ui-text) 2%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ui-text) 2%, transparent) 1px, transparent 1px) !important;
   background-size: 28px 28px !important;
 }
 body.pdf-product-editor .pdf-page {
@@ -1194,36 +1193,36 @@ body.pdf-product-editor .stage-top-hint {
   top: 13px !important;
   min-height: 28px !important;
   padding: 0 10px !important;
-  border: 1px solid rgba(255,255,255,.1) !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent) !important;
   border-radius: 0 !important;
-  background: rgba(24,23,19,.88) !important;
-  color: rgba(255,255,255,.62) !important;
+  background: color-mix(in srgb, var(--ui-chrome) 90%, transparent) !important;
+  color: color-mix(in srgb, var(--ui-text) 62%, transparent) !important;
   box-shadow: none !important;
   backdrop-filter: blur(10px);
-  font: 400 7.5px/1 var(--forge-mono) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
   letter-spacing: .02em;
 }
 body.pdf-product-editor .floating-nav {
   bottom: 16px !important;
   min-height: 40px !important;
   padding: 3px 5px !important;
-  border: 1px solid rgba(255,255,255,.12) !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent) !important;
   border-top: 2px solid var(--forge-copper) !important;
   border-radius: 0 !important;
-  background: rgba(20,19,16,.96) !important;
-  color: #eee7dc !important;
+  background: var(--ui-chrome) !important;
+  color: var(--ui-text) !important;
   box-shadow: 0 15px 42px rgba(0,0,0,.28) !important;
 }
 body.pdf-product-editor .floating-nav button {
   min-width: 30px !important;
   height: 31px !important;
   border-radius: 0 !important;
-  color: rgba(255,255,255,.55) !important;
+  color: color-mix(in srgb, var(--ui-text) 55%, transparent) !important;
 }
 body.pdf-product-editor .floating-nav button:hover,
-body.pdf-product-editor .floating-nav .view-active { background: rgba(255,255,255,.06) !important; color: #fff !important; }
-body.pdf-product-editor .floating-nav span { font: 400 7.5px/1 var(--forge-mono) !important; }
-body.pdf-product-editor .floating-nav input { color: #fff !important; font: inherit !important; }
+body.pdf-product-editor .floating-nav .view-active { background: var(--ui-hover) !important; color: var(--ui-text) !important; }
+body.pdf-product-editor .floating-nav span { font: 400 11px/1 var(--forge-mono) !important; }
+body.pdf-product-editor .floating-nav input { color: var(--ui-text) !important; font: inherit !important; }
 
 body.pdf-product-editor .thumbnail {
   border-radius: 0 !important;
@@ -1254,7 +1253,7 @@ body.pdf-product-editor .property-section > span,
 body.pdf-product-editor .property-field,
 body.pdf-product-editor .meta-form label {
   color: var(--forge-muted) !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
 }
 body.pdf-product-editor .property-field input,
@@ -1273,7 +1272,7 @@ body.pdf-product-editor .form-field select {
 }
 body.pdf-product-editor .native-edit-note,
 body.pdf-product-editor .native-edit-meta,
-body.pdf-product-editor .right-help p { color: var(--forge-muted) !important; font-size: 8px !important; line-height: 1.55 !important; }
+body.pdf-product-editor .right-help p { color: var(--forge-muted) !important; font-size: 11px !important; line-height: 1.55 !important; }
 
 /* Organize mode becomes a full page table rather than a cramped sidebar. */
 body[data-pdf-mode="organize"] .workspace { grid-template-columns: 48px minmax(0,1fr) !important; }
@@ -1389,52 +1388,52 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .product-command-layer { display: grid; place-items: start center; padding-top: min(16vh, 135px); }
 .product-command-palette {
   width: min(660px, calc(100vw - 30px)) !important;
-  border: 1px solid rgba(255,255,255,.12) !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent) !important;
   border-top: 3px solid var(--forge-copper) !important;
   border-radius: 0 !important;
-  background: #1b1a17 !important;
-  color: #f0e9de !important;
+  background: var(--ui-chrome) !important;
+  color: var(--ui-text) !important;
   box-shadow: 0 30px 90px rgba(0,0,0,.4) !important;
 }
 .product-command-search {
   min-height: 57px;
-  border-bottom: 1px solid rgba(255,255,255,.1) !important;
-  color: rgba(255,255,255,.38) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent) !important;
+  color: color-mix(in srgb, var(--ui-text) 38%, transparent) !important;
 }
 .product-command-search input {
-  color: #fff !important;
+  color: var(--ui-text) !important;
   font: 400 20px/1 var(--forge-display) !important;
   letter-spacing: -.015em;
 }
-.product-command-search input::placeholder { color: rgba(255,255,255,.25) !important; }
-.product-command-search button { color: rgba(255,255,255,.4) !important; }
+.product-command-search input::placeholder { color: color-mix(in srgb, var(--ui-text) 25%, transparent) !important; }
+.product-command-search button { color: color-mix(in srgb, var(--ui-text) 40%, transparent) !important; }
 .product-command-results > button {
   min-height: 58px !important;
   display: grid !important;
   grid-template-columns: 27px minmax(0,1fr) auto !important;
   gap: 8px !important;
   border-radius: 0 !important;
-  color: #eee7dc !important;
+  color: var(--ui-text) !important;
 }
 .product-command-results > button > i {
-  color: rgba(255,255,255,.25);
-  font: 400 7px/1 var(--forge-mono);
+  color: color-mix(in srgb, var(--ui-text) 25%, transparent);
+  font: 400 11px/1 var(--forge-mono);
   font-style: normal;
 }
-.product-command-results > button:hover { background: rgba(255,255,255,.055) !important; }
-.product-command-results small { color: rgba(255,255,255,.4) !important; }
+.product-command-results > button:hover { background: color-mix(in srgb, var(--ui-text) 6%, transparent) !important; }
+.product-command-results small { color: color-mix(in srgb, var(--ui-text) 40%, transparent) !important; }
 .product-command-results kbd,
 .product-command-palette footer kbd {
   border-radius: 0 !important;
-  border-color: rgba(255,255,255,.12) !important;
-  background: rgba(255,255,255,.04) !important;
-  color: rgba(255,255,255,.45) !important;
-  font: 400 7px/1 var(--forge-mono) !important;
+  border-color: color-mix(in srgb, var(--ui-text) 12%, transparent) !important;
+  background: color-mix(in srgb, var(--ui-text) 4%, transparent) !important;
+  color: color-mix(in srgb, var(--ui-text) 45%, transparent) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
 }
 .product-command-palette footer {
-  border-top-color: rgba(255,255,255,.1) !important;
-  color: rgba(255,255,255,.3) !important;
-  font: 400 7px/1 var(--forge-mono) !important;
+  border-top-color: color-mix(in srgb, var(--ui-text) 10%, transparent) !important;
+  color: color-mix(in srgb, var(--ui-text) 30%, transparent) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
 }
 
 /* Dialogs use paper + ink editorial hierarchy. */
@@ -1459,8 +1458,8 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   color: var(--forge-copper) !important;
 }
 .product-dialog h2 { font: 400 25px/1.05 var(--forge-display) !important; letter-spacing: -.02em !important; }
-.product-dialog p { color: var(--forge-muted) !important; font-size: 9px !important; line-height: 1.6 !important; }
-.product-dialog-field { color: var(--forge-muted) !important; font-size: 8px !important; }
+.product-dialog p { color: var(--forge-muted) !important; font-size: 12px !important; line-height: 1.6 !important; }
+.product-dialog-field { color: var(--forge-muted) !important; font-size: 11px !important; }
 .product-dialog-field input {
   border: 0 !important;
   border-bottom: 1px solid var(--forge-line-strong) !important;
@@ -1503,7 +1502,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
     flex-direction: row;
     align-items: center;
     border-right: 0;
-    border-bottom: 1px solid rgba(255,255,255,.08);
+    border-bottom: 1px solid color-mix(in srgb, var(--ui-text) 8%, transparent);
   }
   .forge-brand-seal { width: 32px; height: 36px; }
   .forge-brand-seal b { font-size: 19px; }
@@ -1514,7 +1513,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   .forge-mast-nav button svg { grid-column: auto; grid-row: auto; }
   .forge-mast-foot { display: none; }
   .forge-product-bar { top: 56px; height: 50px; padding: 0 18px; }
-  .forge-product-context { font-size: 7px; }
+  .forge-product-context { font-size: 11px; }
   .forge-quiet-action span, .forge-quiet-action kbd { display: none; }
   .forge-product-main { width: calc(100% - 32px); padding-top: 32px; }
   .forge-intro-copy h1, .forge-page-title h1 { font-size: 45px; }
@@ -1541,7 +1540,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   body.pdf-product-editor .doc-title { display: none; }
   .forge-switch-label, .forge-editor-switch button i, .forge-command-trigger span, .forge-command-trigger kbd { display: none; }
   .forge-editor-switch { left: 50%; }
-  .forge-editor-switch > button { min-width: 43px; padding: 0 6px; font-size: 7px; }
+  .forge-editor-switch > button { min-width: 43px; padding: 0 6px; font-size: 11px; }
   .forge-editor-theme { display: none; }
   body.pdf-product-editor .editor-toolbar .search-box { min-width: 120px !important; }
   body.pdf-product-editor .editor-toolbar > .soft-btn { display: none !important; }
@@ -1565,7 +1564,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   font-family: var(--forge-ui) !important;
 }
 .all-tools-launcher.active,
-.all-tools-launcher:hover { background: rgba(255,255,255,.05) !important; }
+.all-tools-launcher:hover { background: color-mix(in srgb, var(--ui-text) 5%, transparent) !important; }
 .all-tools-launcher.active::before { border-radius: 0 !important; background: var(--forge-copper) !important; }
 
 .all-tools-drawer { width: min(430px, calc(100vw - 48px)) !important; }
@@ -1575,11 +1574,11 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 }
 .all-tools-eyebrow {
   color: var(--forge-copper) !important;
-  font: 500 7px/1 var(--forge-mono) !important;
+  font: 500 11px/1 var(--forge-mono) !important;
   letter-spacing: .12em !important;
 }
 .all-tools-header h2 { font: 400 27px/1 var(--forge-display) !important; letter-spacing: -.02em; }
-.all-tools-header p { font-size: 9px !important; line-height: 1.55 !important; }
+.all-tools-header p { font-size: 12px !important; line-height: 1.55 !important; }
 .all-tools-close {
   width: 33px !important; height: 33px !important;
   border-radius: 0 !important;
@@ -1611,7 +1610,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   background: transparent !important;
   color: var(--forge-muted) !important;
   justify-content: flex-start !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
   text-align: left !important;
 }
 .all-tools-categories button.active {
@@ -1621,7 +1620,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 }
 .all-tools-section { padding: 20px 0 6px !important; border-bottom-color: var(--forge-line) !important; }
 .all-tools-section-title h3 { font: 400 19px/1.05 var(--forge-display) !important; }
-.all-tools-section-title p { margin-top: 5px !important; font-size: 8px !important; line-height: 1.45 !important; }
+.all-tools-section-title p { margin-top: 5px !important; font-size: 11px !important; line-height: 1.45 !important; }
 .all-tools-grid { grid-template-columns: 1fr !important; gap: 0 !important; }
 .all-tools-action {
   min-height: 57px !important;
@@ -1642,13 +1641,13 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   background: transparent !important;
   color: var(--forge-copper) !important;
 }
-.all-tools-action strong { font-size: 9.5px !important; font-weight: 650 !important; }
-.all-tools-action small { margin-top: 3px !important; font-size: 8px !important; line-height: 1.45 !important; }
+.all-tools-action strong { font-size: 12px !important; font-weight: 650 !important; }
+.all-tools-action small { margin-top: 3px !important; font-size: 11px !important; line-height: 1.45 !important; }
 .all-tools-footer {
   min-height: 40px !important;
   background: var(--forge-paper) !important;
   color: var(--forge-faint) !important;
-  font: 400 7px/1 var(--forge-mono) !important;
+  font: 400 11px/1 var(--forge-mono) !important;
 }
 
 /* Document tools becomes a technical folio rather than a card dashboard. */
@@ -1684,7 +1683,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .advanced-modal > header .eyebrow,
 .native-object-modal > header .eyebrow {
   color: var(--forge-copper) !important;
-  font: 500 7px/1 var(--forge-mono) !important;
+  font: 500 11px/1 var(--forge-mono) !important;
   letter-spacing: .13em !important;
 }
 .advanced-modal > header h2,
@@ -1696,7 +1695,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .advanced-modal > header p,
 .native-object-modal > header p {
   color: var(--forge-muted) !important;
-  font-size: 9px !important;
+  font-size: 12px !important;
   line-height: 1.5 !important;
 }
 .advanced-modal > header .icon-btn,
@@ -1737,7 +1736,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   border-radius: 0 !important;
   background: transparent !important;
   color: var(--forge-muted) !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
 }
 .advanced-category-nav button:first-child,
@@ -1746,7 +1745,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   display: inline-block;
   margin-right: 7px;
   color: var(--forge-copper);
-  font: 400 6.5px/1 var(--forge-mono);
+  font: 400 11px/1 var(--forge-mono);
 }
 .advanced-category-nav button:nth-child(1)::before { content: "01"; }
 .advanced-category-nav button:nth-child(2)::before { content: "02"; }
@@ -1783,7 +1782,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   border: 0 !important;
   background: transparent !important;
   color: var(--forge-copper) !important;
-  font: 500 7px/1 var(--forge-mono) !important;
+  font: 500 11px/1 var(--forge-mono) !important;
 }
 .advanced-category-marker strong,
 .object-section-heading strong {
@@ -1791,7 +1790,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   color: var(--forge-text) !important;
 }
 .advanced-category-marker small,
-.object-section-heading small { color: var(--forge-muted) !important; font-size: 8px !important; }
+.object-section-heading small { color: var(--forge-muted) !important; font-size: 11px !important; }
 
 .advanced-card {
   min-height: 0 !important;
@@ -1808,7 +1807,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   color: var(--forge-text) !important;
 }
 .advanced-card h3 svg { color: var(--forge-copper) !important; width: 15px !important; }
-.advanced-card p { font-size: 8px !important; line-height: 1.5 !important; }
+.advanced-card p { font-size: 11px !important; line-height: 1.5 !important; }
 .advanced-card input:not([type="range"]),
 .advanced-card select,
 .crop-grid input,
@@ -1829,7 +1828,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   border-radius: 0 !important;
   background: var(--forge-paper-hi) !important;
   color: var(--forge-text) !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 .advanced-card button:hover { background: var(--forge-paper-low) !important; border-color: var(--forge-copper) !important; }
 .danger-card {
@@ -1840,7 +1839,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .danger-action { background: color-mix(in srgb, var(--forge-red) 8%, var(--forge-paper-hi)) !important; color: var(--forge-red) !important; }
 .crop-grid label,
 .position-grid label,
-.check-row { color: var(--forge-muted) !important; font-size: 8px !important; }
+.check-row { color: var(--forge-muted) !important; font-size: 11px !important; }
 
 /* PDF Objects: paper hierarchy around technical data. */
 .native-object-modal { background: var(--forge-paper-hi) !important; }
@@ -1962,7 +1961,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 .object-section-nav > button svg { flex: 0 0 auto !important; }
 .forge-secondary-action {
@@ -2008,7 +2007,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
     min-width: 0 !important;
     flex: 1 1 0 !important;
     padding: 0 4px !important;
-    font-size: 7.5px !important;
+    font-size: 11px !important;
     letter-spacing: -.01em;
   }
   .forge-editor-switch .forge-command-trigger { display: none !important; }
@@ -2032,7 +2031,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
     width: 38px !important;
     min-width: 38px !important;
     height: 38px !important;
-    border-left: 1px solid rgba(255,255,255,.09) !important;
+    border-left: 1px solid color-mix(in srgb, var(--ui-text) 9%, transparent) !important;
   }
 
   .mobile-workspace-bar {
@@ -2041,30 +2040,30 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
     bottom: 9px !important;
     height: 48px !important;
     padding: 0 !important;
-    border: 1px solid rgba(255,255,255,.10) !important;
+    border: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent) !important;
     border-top: 2px solid var(--forge-copper) !important;
     border-radius: 0 !important;
-    background: rgba(20,19,16,.96) !important;
+    background: var(--ui-chrome) !important;
     box-shadow: 0 14px 34px rgba(0,0,0,.28) !important;
     backdrop-filter: blur(14px) !important;
   }
   .mobile-workspace-bar button {
     min-height: 46px !important;
     border-radius: 0 !important;
-    color: rgba(255,255,255,.47) !important;
+    color: color-mix(in srgb, var(--ui-text) 47%, transparent) !important;
     flex-direction: row !important;
     gap: 6px !important;
-    border-right: 1px solid rgba(255,255,255,.07) !important;
+    border-right: 1px solid color-mix(in srgb, var(--ui-text) 7%, transparent) !important;
   }
   .mobile-workspace-bar button:last-child { border-right: 0 !important; }
   .mobile-workspace-bar button:hover,
   .mobile-workspace-bar button:active {
-    background: rgba(255,255,255,.05) !important;
+    background: color-mix(in srgb, var(--ui-text) 5%, transparent) !important;
     color: #fff !important;
   }
   .mobile-workspace-bar svg { width: 15px !important; height: 15px !important; }
   .mobile-workspace-bar span {
-    font: 500 7px/1 var(--forge-mono) !important;
+    font: 500 11px/1 var(--forge-mono) !important;
     text-transform: uppercase;
     letter-spacing: .05em;
   }
@@ -2095,7 +2094,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
     border: 1px solid var(--forge-line-strong) !important;
     border-radius: 0 !important;
     background: var(--forge-ink) !important;
-    color: #eee7dc !important;
+    color: var(--ui-text) !important;
   }
   body.mobile-left-open .left-panel .panel-heading,
   body.mobile-right-open .right-panel .panel-heading {
@@ -2136,7 +2135,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 
   .forge-brand-copy small {
     margin-top: 3px;
-    font-size: 8px !important;
+    font-size: 11px !important;
   }
 
   .forge-mast-nav {
@@ -2154,7 +2153,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   .forge-mast-nav button > span {
     left: 9px !important;
     top: 11px !important;
-    font-size: 8px !important;
+    font-size: 11px !important;
   }
 
   .forge-mast-nav button em {
@@ -2164,11 +2163,11 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   }
 
   .forge-mast-foot strong {
-    font-size: 10px !important;
+    font-size: 12px !important;
   }
 
   .forge-mast-foot small {
-    font-size: 8px !important;
+    font-size: 11px !important;
   }
 }
 
@@ -2177,16 +2176,16 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 }
 
 .forge-product-context {
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 
 .forge-quiet-action {
   min-height: 38px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .forge-quiet-action kbd {
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 
 .forge-theme-switch {
@@ -2235,7 +2234,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .forge-folio-label,
 .forge-station-heading span,
 .forge-jobs-heading > div > span {
-  font-size: 10px !important;
+  font-size: 12px !important;
   letter-spacing: .1em !important;
 }
 
@@ -2262,7 +2261,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 .forge-local-status small {
   margin-top: 3px;
   color: var(--forge-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -2315,7 +2314,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   position: absolute;
   left: 8px;
   top: 8px;
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
   letter-spacing: .08em;
   color: var(--forge-copper);
@@ -2378,7 +2377,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   border: 0;
   background: transparent;
   color: var(--forge-copper-deep);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -2426,13 +2425,13 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 
 .forge-recent-sheet i {
   color: var(--forge-copper);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
 }
 
 .forge-recent-sheet b {
   color: var(--forge-faint);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
 }
 
 .forge-recent-copy {
@@ -2453,7 +2452,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 
 .forge-recent-copy small {
   color: var(--forge-muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .forge-recent-action {
@@ -2461,7 +2460,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   align-items: center;
   gap: 5px;
   color: var(--forge-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -2579,7 +2578,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
 
 .forge-job-copy small {
   color: var(--forge-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -2596,7 +2595,7 @@ body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected {
   justify-content: space-between;
   gap: 20px;
   color: var(--forge-muted);
-  font: 500 9px/1 var(--forge-mono);
+  font: 500 12px/1 var(--forge-mono);
   text-transform: uppercase;
   letter-spacing: .05em;
 }
@@ -2619,25 +2618,25 @@ body.pdf-product-editor .doc-title input {
 body.pdf-product-editor .doc-title::before,
 body.pdf-product-editor .doc-title > span,
 body.pdf-product-editor .document-save-state {
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 
 .forge-editor-switch > button {
-  font-size: 10.5px !important;
+  font-size: 12px !important;
 }
 
 .forge-editor-switch > button i {
-  font-size: 7.5px !important;
+  font-size: 11px !important;
 }
 
 body.pdf-product-editor .top-actions .icon-btn,
 body.pdf-product-editor .top-actions .soft-btn,
 body.pdf-product-editor .top-actions .primary {
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .panel-heading .eyebrow {
-  font-size: 7.5px !important;
+  font-size: 11px !important;
 }
 
 body.pdf-product-editor .panel-heading h3 {
@@ -2645,40 +2644,40 @@ body.pdf-product-editor .panel-heading h3 {
 }
 
 body.pdf-product-editor .panel-heading > span {
-  font-size: 8px !important;
+  font-size: 11px !important;
 }
 
 body.pdf-product-editor .panel-supporting-copy,
 body.pdf-product-editor .native-edit-note,
 body.pdf-product-editor .native-edit-meta,
 body.pdf-product-editor .right-help p {
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .property-section > span,
 body.pdf-product-editor .property-field,
 body.pdf-product-editor .meta-form label {
-  font-size: 9.5px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .editor-toolbar .tool-group button,
 body.pdf-product-editor .editor-toolbar > .soft-btn,
 body.pdf-product-editor .search-box input {
-  font-size: 10px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .floating-nav span {
-  font-size: 8.5px !important;
+  font-size: 12px !important;
 }
 
 .all-tools-header p,
 .advanced-modal > header p,
 .native-object-modal > header p {
-  font-size: 10.5px !important;
+  font-size: 12px !important;
 }
 
 .all-tools-action strong {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .all-tools-action small,
@@ -2686,7 +2685,7 @@ body.pdf-product-editor .floating-nav span {
 .advanced-card p,
 .advanced-category-marker small,
 .object-section-heading small {
-  font-size: 9.5px !important;
+  font-size: 12px !important;
 }
 
 .all-tools-categories button,
@@ -2695,7 +2694,7 @@ body.pdf-product-editor .floating-nav span {
 .advanced-card button,
 .advanced-row button,
 .stamp-row button {
-  font-size: 9.5px !important;
+  font-size: 12px !important;
 }
 
 @media (max-width: 1100px) and (min-width: 781px) {
@@ -2704,7 +2703,7 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-mast-nav button em {
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
 
   .forge-start-area {
@@ -2796,7 +2795,7 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-recent-copy small {
-    font-size: 9.5px;
+    font-size: 12px;
   }
 
   .forge-jobs {
@@ -2814,7 +2813,7 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-jobs-heading p {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .forge-job-board {
@@ -2830,17 +2829,17 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-job-copy small {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .forge-launch-footer {
     align-items: flex-start;
     flex-direction: column;
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .forge-product-context {
-    font-size: 8px !important;
+    font-size: 11px !important;
   }
 }
 
@@ -2874,7 +2873,7 @@ body.pdf-product-editor .floating-nav span {
 .forge-home-bar .forge-brand-seal {
   width: 38px !important;
   height: 44px !important;
-  color: #f4ede3 !important;
+  color: var(--ui-text) !important;
   background: var(--forge-ink) !important;
   box-shadow: inset 0 0 0 2px var(--forge-ink) !important;
 }
@@ -2894,7 +2893,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-home-bar .forge-brand-copy small {
   color: var(--forge-muted) !important;
-  font-size: 9px !important;
+  font-size: 12px !important;
 }
 
 .forge-home-nav {
@@ -3003,13 +3002,13 @@ body.pdf-product-editor .floating-nav span {
   top: 9px;
   left: 10px;
   color: var(--forge-copper);
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
   letter-spacing: .09em;
 }
 
 .forge-focus-zone > .forge-folio-label {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .forge-focus-zone h1 {
@@ -3050,7 +3049,7 @@ body.pdf-product-editor .floating-nav span {
 .forge-main-open {
   border: 1px solid var(--forge-ink);
   background: var(--forge-ink);
-  color: #f5eee4;
+  color: var(--ui-text);
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--forge-copper) 22%, transparent);
 }
 
@@ -3075,7 +3074,7 @@ body.pdf-product-editor .floating-nav span {
   align-items: center;
   gap: 7px;
   color: var(--forge-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forge-focus-note svg {
@@ -3098,7 +3097,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-shelf-heading > div > span {
   color: var(--forge-faint);
-  font: 500 10px/1 var(--forge-mono);
+  font: 500 12px/1 var(--forge-mono);
   letter-spacing: .1em;
 }
 
@@ -3164,13 +3163,13 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-shelf-paper i {
   color: var(--forge-copper);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
 }
 
 .forge-shelf-paper b {
   color: var(--forge-faint);
-  font: 500 7px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
 }
 
 .forge-shelf-copy {
@@ -3191,7 +3190,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-shelf-copy small {
   color: var(--forge-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -3219,7 +3218,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-shelf-empty small {
   color: var(--forge-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .forge-task-dock {
@@ -3235,7 +3234,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-dock-label {
   padding: 9px 17px 9px 0;
-  border-right: 1px solid rgba(255,255,255,.10);
+  border-right: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -3244,13 +3243,13 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-dock-label span {
   color: var(--forge-copper);
-  font: 500 9px/1 var(--forge-mono);
+  font: 500 12px/1 var(--forge-mono);
   letter-spacing: .1em;
 }
 
 .forge-dock-label small {
-  color: rgba(255,255,255,.50);
-  font-size: 11px;
+  color: color-mix(in srgb, var(--ui-text) 50%, transparent);
+  font-size: 12px;
 }
 
 .forge-dock-actions {
@@ -3264,9 +3263,9 @@ body.pdf-product-editor .floating-nav span {
   min-width: 0;
   padding: 9px 8px;
   border: 0;
-  border-right: 1px solid rgba(255,255,255,.08);
+  border-right: 1px solid color-mix(in srgb, var(--ui-text) 8%, transparent);
   background: transparent;
-  color: rgba(255,255,255,.68);
+  color: color-mix(in srgb, var(--ui-text) 68%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3278,8 +3277,8 @@ body.pdf-product-editor .floating-nav span {
 }
 
 .forge-dock-actions > button:hover {
-  background: rgba(255,255,255,.05);
-  color: #fff;
+  background: color-mix(in srgb, var(--ui-text) 5%, transparent);
+  color: var(--ui-text);
 }
 
 .forge-dock-actions > button svg {
@@ -3293,7 +3292,7 @@ body.pdf-product-editor .floating-nav span {
 
 .forge-dock-actions > .forge-dock-more {
   border-right: 0;
-  color: #fff;
+  color: var(--ui-text);
 }
 
 @media (max-width: 1100px) {
@@ -3402,7 +3401,7 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-focus-note {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .forge-recent-shelf {
@@ -3414,7 +3413,7 @@ body.pdf-product-editor .floating-nav span {
   }
 
   .forge-shelf-heading > button {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .forge-shelf-track {
@@ -3446,15 +3445,15 @@ body.pdf-product-editor .floating-nav span {
   .forge-dock-label {
     padding: 0 0 14px;
     border-right: 0;
-    border-bottom: 1px solid rgba(255,255,255,.10);
+    border-bottom: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent);
   }
 
   .forge-dock-label span {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .forge-dock-label small {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .forge-dock-actions {
@@ -3464,8 +3463,8 @@ body.pdf-product-editor .floating-nav span {
 
   .forge-dock-actions > button {
     min-height: 70px;
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    font-size: 11px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ui-text) 8%, transparent);
+    font-size: 12px;
   }
 
   .forge-dock-actions > button:nth-child(even) {
@@ -3521,7 +3520,7 @@ body.pdf-product-home .welcome > .forge-product-root.home-stage > .forge-product
 
   body.pdf-product-editor .doc-title > span {
     margin-top: 2px;
-    font-size: 9px !important;
+    font-size: 12px !important;
   }
 
   .forge-editor-switch {
@@ -3531,17 +3530,17 @@ body.pdf-product-home .welcome > .forge-product-root.home-stage > .forge-product
   .forge-editor-switch > button {
     min-width: 72px !important;
     padding: 0 11px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
 
   .forge-editor-switch > button i {
-    font-size: 8px !important;
+    font-size: 11px !important;
   }
 
   body.pdf-product-editor .top-actions .soft-btn,
   body.pdf-product-editor .top-actions .primary {
     height: 38px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     padding-inline: 12px !important;
   }
 
@@ -3609,7 +3608,7 @@ body.pdf-product-editor .forge-navigator {
 
 .forge-navigator-chrome span {
   color: var(--forge-copper);
-  font: 500 8px/1 var(--forge-mono);
+  font: 500 11px/1 var(--forge-mono);
   letter-spacing: .12em;
 }
 
@@ -3658,7 +3657,7 @@ body.pdf-product-editor .forge-navigator {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -3690,7 +3689,7 @@ body.pdf-product-editor .forge-navigator .panel-heading {
 }
 
 body.pdf-product-editor .forge-navigator .panel-heading .eyebrow {
-  font-size: 8.5px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-navigator .panel-heading h3 {
@@ -3701,7 +3700,7 @@ body.pdf-product-editor .forge-navigator .panel-heading h3 {
 body.pdf-product-editor .forge-navigator .panel-heading > span {
   min-width: 28px !important;
   height: 28px !important;
-  font-size: 9px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-navigator .page-actions-grid {
@@ -3717,7 +3716,7 @@ body.pdf-product-editor .forge-navigator .page-actions-grid button {
   border-radius: 2px !important;
   background: var(--forge-paper-hi) !important;
   color: var(--forge-text) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-navigator .page-actions-grid button:hover {
@@ -3727,7 +3726,7 @@ body.pdf-product-editor .forge-navigator .page-actions-grid button:hover {
 
 body.pdf-product-editor .forge-navigator .page-select-toolbar {
   min-height: 38px;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-navigator .thumbnail-list {
@@ -3761,7 +3760,7 @@ body.pdf-product-editor .forge-context-bar {
   align-items: center;
   gap: 7px;
   white-space: nowrap;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 650;
 }
 
@@ -3811,7 +3810,7 @@ body.pdf-product-editor .forge-context-bar .tool-group button {
   align-items: center;
   justify-content: center;
   gap: 7px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 650;
 }
 
@@ -3831,7 +3830,7 @@ body.pdf-product-editor .forge-context-bar .tool-group button:hover {
 
 body.pdf-product-editor .forge-context-bar .tool-group button.active {
   background: var(--forge-ink) !important;
-  color: #f5eee4 !important;
+  color: var(--ui-text) !important;
   box-shadow: inset 0 -2px 0 var(--forge-copper) !important;
 }
 
@@ -3847,7 +3846,7 @@ body.pdf-product-editor .forge-context-bar .search-box {
 }
 
 body.pdf-product-editor .forge-context-bar .search-box input {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-context-bar > .soft-btn,
@@ -3857,7 +3856,7 @@ body.pdf-product-editor .forge-context-bar > .native-objects-button {
   height: 40px !important;
   padding: 0 10px !important;
   border-radius: 2px !important;
-  font-size: 10.5px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-context-bar .forge-page-command {
@@ -3874,9 +3873,9 @@ body.pdf-product-editor .forge-editor-workbench .editor-column {
 body.pdf-product-editor .forge-editor-workbench .document-stage {
   min-width: 0;
   background:
-    radial-gradient(circle at 50% 10%, rgba(255,255,255,.035), transparent 28%),
-    linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px),
+    radial-gradient(circle at 50% 10%, color-mix(in srgb, var(--ui-text) 4%, transparent), transparent 28%),
+    linear-gradient(color-mix(in srgb, var(--ui-text) 2%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ui-text) 1%, transparent) 1px, transparent 1px),
     var(--forge-canvas) !important;
   background-size: auto, 30px 30px, 30px 30px, auto !important;
 }
@@ -3891,8 +3890,8 @@ body.pdf-product-editor .stage-top-hint {
   top: 16px !important;
   min-height: 30px !important;
   padding: 0 11px !important;
-  border: 1px solid rgba(255,255,255,.10) !important;
-  font-size: 9px !important;
+  border: 1px solid color-mix(in srgb, var(--ui-text) 10%, transparent) !important;
+  font-size: 12px !important;
 }
 
 /* Inspector only exists when needed. */
@@ -3938,7 +3937,7 @@ body.pdf-product-editor .forge-inspector-heading h3 {
 body.pdf-product-editor .forge-inspector .property-section > span,
 body.pdf-product-editor .forge-inspector .property-field,
 body.pdf-product-editor .forge-inspector .meta-form label {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor .forge-inspector .right-help {
@@ -3952,7 +3951,7 @@ body.pdf-product-editor .forge-inspector .right-help strong {
 body.pdf-product-editor .forge-inspector .right-help p,
 body.pdf-product-editor .forge-inspector .native-edit-note,
 body.pdf-product-editor .forge-inspector .native-edit-meta {
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.6 !important;
 }
 
@@ -3971,7 +3970,7 @@ body.pdf-product-editor .floating-nav button {
 }
 
 body.pdf-product-editor .floating-nav span {
-  font-size: 9.5px !important;
+  font-size: 12px !important;
 }
 
 /* Narrow desktop: collapse optional inspector before making the canvas cramped. */
@@ -3990,7 +3989,7 @@ body.pdf-product-editor .floating-nav span {
 
   .forge-navigator-tabs button {
     min-height: 42px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   body.pdf-product-editor .forge-context-bar .search-box {
@@ -4060,7 +4059,7 @@ body.pdf-product-editor .floating-nav span {
 }
 
 .forge-navigator-tabs button {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 body.pdf-product-editor:not([data-pdf-mode="organize"]) .forge-context-bar .forge-page-command {
@@ -4108,7 +4107,7 @@ body.pdf-product-editor:not([data-pdf-mode="organize"]) .forge-context-bar .forg
 
 .forge-navigator-tabs .nav-extras-launcher span {
   display: inline !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 650 !important;
 }
 
