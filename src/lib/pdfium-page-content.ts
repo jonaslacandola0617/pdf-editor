@@ -74,7 +74,7 @@ export type TextContentUpdate = {
 export type ImageContentUpdate = { geometry: PageContentGeometry }
 export type ExtractedImage = { width: number; height: number; rgba: Uint8Array }
 
-import { DAMAGE_THRESHOLD, changedOutside } from './render-compare'
+import { DAMAGE_THRESHOLD, changedOutside, pageRotation } from './render-compare'
 
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number }
 
@@ -453,6 +453,8 @@ const UNSAFE_PAGE_MESSAGE = 'This page contains gradients, transparency or other
 async function checkedPageEdit(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, run: () => Promise<ArrayBuffer>, objectRemains: boolean) {
   const before = await listNativePageContent(bytes, pageIndex)
   const result = await run()
+  // Object geometry is normalised against the displayed page size, which does not match the unrotated render on 90/270 pages.
+  if ((await pageRotation(bytes, pageIndex)) % 180 !== 0) return result
   // Geometry here is in percent of the page; the checker works in fractions.
   const fraction = (g: PageContentGeometry) => ({ x: g.x / 100, y: g.y / 100, width: g.width / 100, height: g.height / 100 })
   const regions = before.filter((item) => item.objectIndex === objectIndex).map((item) => fraction(item.geometry))

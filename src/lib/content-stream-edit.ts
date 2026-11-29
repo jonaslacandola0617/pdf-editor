@@ -176,6 +176,8 @@ export type TextPatchInfo = {
   /** Combined width of the removed text in user space (to keep following text in place). */
   width: number
   standardFont: string
+  /** Union of the selected characters' boxes in PDF user space. */
+  bounds: { left: number; bottom: number; right: number; top: number }
 }
 
 const STANDARD: Record<string, StandardFonts> = {
