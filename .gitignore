@@ -8,3 +8,4 @@ public/pdfjs-standard-fonts/
 *.local
 .env*
 !.env.example
+public/ocr/

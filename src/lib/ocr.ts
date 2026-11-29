@@ -37,7 +37,13 @@ async function getWorker() {
   if (!workerPromise) {
     emit({ phase: 'loading', progress: 0, status: 'Loading on-device OCR engine…' })
     workerPromise = import('tesseract.js').then(async ({ createWorker, OEM }) => {
+      const base = `${import.meta.env.BASE_URL}ocr`
       const worker = await createWorker('eng', OEM.LSTM_ONLY, {
+        workerPath: `${base}/worker.min.js`,
+        corePath: base,
+        langPath: base,
+        gzip: true,
+        workerBlobURL: false,
         logger: (message) => {
           if (!activeJob) return
           emit({
