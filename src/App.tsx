@@ -691,6 +691,32 @@ export default function App() {
     setStatus('Selected pages deleted')
   }
 
+  const bulkDuplicate = async () => {
+    if (!bytes || !selectedPages.size) return
+    const actualPageCount = await getPageCount(bytes)
+    const picked = new Set([...selectedPages].filter(index => index >= 0 && index < actualPageCount))
+    if (!picked.size) { setSelectedPages(new Set()); return }
+    pushHistory()
+    const order: number[] = []
+    const newPosition = new Map<number, number>()
+    for (let index = 0; index < actualPageCount; index++) {
+      newPosition.set(index, order.length)
+      order.push(index)
+      if (picked.has(index)) order.push(index)
+    }
+    const next = await reorderPdf(bytes, order, order.map(() => 0))
+    const moved = annotations.map((annotation) => ({ ...annotation, page: newPosition.get(annotation.page) ?? annotation.page }))
+    const copies = annotations
+      .filter((annotation) => picked.has(annotation.page))
+      .map((annotation) => ({ ...structuredClone(annotation), id: crypto.randomUUID(), page: (newPosition.get(annotation.page) ?? annotation.page) + 1 }))
+    setBytes(next)
+    setRotations(order.map((index) => rotations[index] || 0))
+    setAnnotations([...moved, ...copies])
+    setCurrentPage(newPosition.get(Math.min(...picked)) ?? 0)
+    setSelectedPages(new Set())
+    setStatus(`Duplicated ${picked.size} ${picked.size === 1 ? 'page' : 'pages'}`)
+  }
+
   const sourceWithRotations = async () => {
     if (!bytes) return null
     return rotations.some(Boolean)
@@ -1347,10 +1373,11 @@ export default function App() {
                 <span>{pageCount}</span>
               </div>
               <div className="page-actions-grid">
-                <button onClick={() => rotatePage(-90)} title="Rotate left"><RotateCcw /> Left</button>
-                <button onClick={() => rotatePage(90)} title="Rotate right"><RotateCw /> Right</button>
-                <button onClick={() => void copyPage()}><Copy /> Duplicate</button>
-                <button onClick={() => void deletePage()} disabled={pageCount <= 1}><Trash2 /> Delete</button>
+                {/* With pages ticked these act on the ticked pages; otherwise on the current page. */}
+                <button onClick={() => selectedPages.size ? bulkRotate(-90) : rotatePage(-90)} title={selectedPages.size ? `Rotate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'} counter-clockwise` : 'Rotate left'}><RotateCcw /> Left</button>
+                <button onClick={() => selectedPages.size ? bulkRotate(90) : rotatePage(90)} title={selectedPages.size ? `Rotate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'} clockwise` : 'Rotate right'}><RotateCw /> Right</button>
+                <button onClick={() => selectedPages.size ? void bulkDuplicate() : void copyPage()} title={selectedPages.size ? `Duplicate the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'}` : 'Duplicate current page'}><Copy /> Duplicate</button>
+                <button onClick={() => selectedPages.size ? void bulkDelete() : void deletePage()} disabled={!selectedPages.size && pageCount <= 1} title={selectedPages.size ? `Delete the ${selectedPages.size} ticked ${selectedPages.size === 1 ? 'page' : 'pages'}` : 'Delete current page'}><Trash2 /> Delete</button>
               </div>
               <div className="page-select-toolbar">
                 <label>

@@ -63,7 +63,26 @@ export async function mergePdfs(current: ArrayBuffer, files: File[]) {
   return (await out.save()).buffer as ArrayBuffer
 }
 
+/** Page selection through QPDF; null when QPDF cannot be used so callers can fall back. */
+async function selectPagesWithQpdf(bytes: ArrayBuffer, order: number[]) {
+  try {
+    const { selectPagesPdf } = await import('./security')
+    return await selectPagesPdf(bytes, order)
+  } catch (error) {
+    console.warn('QPDF page selection unavailable, falling back to copying pages', error)
+    return null
+  }
+}
+
 export async function reorderPdf(bytes: ArrayBuffer, order: number[], rotations: number[]) {
+  // QPDF keeps AcroForm fields, bookmarks, page labels and metadata and drops removed pages.
+  const selected = await selectPagesWithQpdf(bytes, order)
+  if (selected) {
+    if (!rotations.some(Boolean)) return selected
+    const pdf = await PDFDocument.load(selected, { ignoreEncryption: true })
+    pdf.getPages().forEach((page, index) => page.setRotation(degrees(rotations[index] ?? 0)))
+    return (await pdf.save()).buffer as ArrayBuffer
+  }
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
   const out = await PDFDocument.create()
   const pages = await out.copyPages(src, order)
@@ -75,6 +94,8 @@ export async function reorderPdf(bytes: ArrayBuffer, order: number[], rotations:
 }
 
 export async function extractPages(bytes: ArrayBuffer, indices: number[]) {
+  const selected = await selectPagesWithQpdf(bytes, indices)
+  if (selected) return new Uint8Array(selected)
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
   const out = await PDFDocument.create()
   const pages = await out.copyPages(src, indices)
@@ -84,14 +105,15 @@ export async function extractPages(bytes: ArrayBuffer, indices: number[]) {
 
 export async function duplicatePage(bytes: ArrayBuffer, index: number) {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
+  const count = src.getPageCount()
+  const order: number[] = []
+  for (let i = 0; i < count; i++) { order.push(i); if (i === index) order.push(i) }
+  const selected = await selectPagesWithQpdf(bytes, order)
+  if (selected) return selected
   const out = await PDFDocument.create()
-  for (let i = 0; i < src.getPageCount(); i++) {
+  for (const i of order) {
     const [p] = await out.copyPages(src, [i])
     out.addPage(p)
-    if (i === index) {
-      const [dup] = await out.copyPages(src, [i])
-      out.addPage(dup)
-    }
   }
   return (await out.save()).buffer as ArrayBuffer
 }

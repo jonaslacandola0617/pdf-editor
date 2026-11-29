@@ -36,6 +36,16 @@ export async function rewritePdf(bytes: ArrayBuffer) {
   return runOne(bytes, ['--object-streams=generate', '--', 'input.pdf', 'output.pdf'])
 }
 
+/**
+ * Build a document from the given pages (0-based, in order, repeats allowed) with QPDF.
+ * Unlike copying pages into a new document, this keeps form fields, metadata, bookmarks and
+ * page labels, and discards the content of pages that were left out.
+ */
+export async function selectPagesPdf(bytes: ArrayBuffer, order: number[]) {
+  if (!order.length) throw new Error('Choose at least one page.')
+  return runOne(bytes, ['input.pdf', '--pages', '.', order.map((index) => index + 1).join(','), '--', 'output.pdf'])
+}
+
 export async function optimizePdf(bytes: ArrayBuffer) {
   return runOne(bytes, [
     '--object-streams=generate',
