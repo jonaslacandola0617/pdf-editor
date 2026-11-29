@@ -201,7 +201,7 @@ export default function App() {
   const [zoom, setZoom] = useState(1.05)
   const [viewMode, setViewMode] = useState<ViewMode>('single')
   const [panel, setPanel] = useState<Panel>('pages')
-  const [navigatorOpen, setNavigatorOpen] = useState(() => window.innerWidth > 760)
+  const [navigatorOpen, setNavigatorOpen] = useState(() => window.innerWidth > 1000)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [metadata, setMetadata] = useState<PdfMetadata>(EMPTY_META)
   const [formFields, setFormFields] = useState<FormFieldState[]>([])
