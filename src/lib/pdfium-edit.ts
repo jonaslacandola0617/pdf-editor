@@ -30,6 +30,8 @@ type PdfiumRuntime = {
   _FPDFTextObj_GetFontSize?: (object: number) => number
   _FPDFText_SetText: (object: number, text: number) => number
   _FPDFPage_InsertObject: (page: number, object: number) => void
+  _FPDFFormObj_CountObjects: (formObject: number) => number
+  _FPDFFormObj_GetObject: (formObject: number, index: number) => number
   _FPDFPageObj_CreateTextObj: (document: number, font: number, fontSize: number) => number
   _FPDFTextObj_GetTextRenderMode: (object: number) => number
   _FPDFTextObj_SetTextRenderMode: (object: number, mode: number) => number
@@ -61,6 +63,8 @@ type PdfiumLibraryUnsafe = {
 }
 
 type TextObjectInfo = {
+  /** True for text inside a Form XObject (transparency group, template...), not directly on the page. */
+  nested?: boolean
   objectIndex: number
   object: number
   text: string
@@ -159,19 +163,66 @@ function textAffinity(objectText: string, hint: string) {
   return words.some((word) => a.includes(word)) ? 0.75 : 0
 }
 
+type FlatObject = { object: number; type: number; /** index of each enclosing form among the forms of its container */ path: number[] }
+
+/**
+ * Every page object in drawing order, including the contents of Form XObjects (transparency groups,
+ * templates...) which many PDF producers wrap whole pages in. For a page without forms this list is
+ * identical to the page's own object list, so indexes into it match FPDFPage_GetObject.
+ */
+function flattenObjects(module: PdfiumRuntime, page: number): FlatObject[] {
+  const output: FlatObject[] = []
+  const visit = (count: number, get: (index: number) => number, path: number[]) => {
+    let formIndex = 0
+    for (let i = 0; i < count; i++) {
+      const object = get(i)
+      if (!object) continue
+      const type = module._FPDFPageObj_GetType(object)
+      output.push({ object, type, path })
+      if (type === OBJECT_FORM && module._FPDFFormObj_CountObjects) {
+        visit(module._FPDFFormObj_CountObjects(object), (k) => module._FPDFFormObj_GetObject(object, k), [...path, formIndex])
+        formIndex++
+      }
+    }
+  }
+  visit(module._FPDFPage_CountObjects(page), (i) => module._FPDFPage_GetObject(page, i), [])
+  return output
+}
+
+/** Bounds (page fractions) of a text object from its own characters; valid for nested objects too. */
+function boundsFromCharacters(module: PdfiumRuntime, textPage: number, object: number, pageWidth: number, pageHeight: number) {
+  const scratch = module.wasmExports.malloc(32)
+  try {
+    const view = new DataView(module.HEAPU8.buffer)
+    let left = Infinity; let right = -Infinity; let bottom = Infinity; let top = -Infinity
+    const chars = module._FPDFText_CountChars(textPage)
+    for (let i = 0; i < chars; i++) {
+      if (module._FPDFText_GetTextObject(textPage, i) !== object || module._FPDFText_IsGenerated(textPage, i)) continue
+      if (!module._FPDFText_GetCharBox(textPage, i, scratch, scratch + 8, scratch + 16, scratch + 24)) continue
+      left = Math.min(left, view.getFloat64(scratch, true)); right = Math.max(right, view.getFloat64(scratch + 8, true))
+      bottom = Math.min(bottom, view.getFloat64(scratch + 16, true)); top = Math.max(top, view.getFloat64(scratch + 24, true))
+    }
+    if (!Number.isFinite(left) || pageWidth <= 0 || pageHeight <= 0) return null
+    return { x: left / pageWidth, y: (pageHeight - top) / pageHeight, width: Math.max(0, (right - left) / pageWidth), height: Math.max(0, (top - bottom) / pageHeight) }
+  } finally { module.wasmExports.free(scratch) }
+}
+
 function collectTextObjects(module: PdfiumRuntime, page: number, textPage: number, pageWidth: number, pageHeight: number) {
   const output: TextObjectInfo[] = []
-  const count = module._FPDFPage_CountObjects(page)
-  for (let objectIndex = 0; objectIndex < count; objectIndex++) {
-    const object = module._FPDFPage_GetObject(page, objectIndex)
-    if (!object || module._FPDFPageObj_GetType(object) !== 1) continue
+  const flat = flattenObjects(module, page)
+  for (let objectIndex = 0; objectIndex < flat.length; objectIndex++) {
+    const { object, type, path } = flat[objectIndex]
+    if (type !== OBJECT_TEXT) continue
     const text = readTextObject(module, object, textPage)
     if (!text.trim()) continue
-    const bounds = readBounds(module, object, pageWidth, pageHeight)
+    const nested = path.length > 0
+    // Object bounds are in the parent form's space for nested objects; their characters are in page space.
+    const bounds = nested ? boundsFromCharacters(module, textPage, object, pageWidth, pageHeight) : readBounds(module, object, pageWidth, pageHeight)
     if (!bounds) continue
     output.push({
       objectIndex,
       object,
+      nested,
       text,
       ...bounds,
       fontSize: module._FPDFTextObj_GetFontSize?.(object) || undefined,
@@ -289,22 +340,22 @@ async function withDocument<T>(bytes: ArrayBuffer, run: (module: PdfiumRuntime, 
 }
 
 function findSelectedTextObjects(module: PdfiumRuntime, page: number, selection: NativeTextSelection) {
-  const count = module._FPDFPage_CountObjects(page)
+  const flat = flattenObjects(module, page)
   const requested = selection.objectIndexes?.length ? selection.objectIndexes : [selection.objectIndex]
   const byIndex = requested
-    .filter((index) => index >= 0 && index < count)
-    .map((index) => module._FPDFPage_GetObject(page, index))
-    .filter((object) => object && module._FPDFPageObj_GetType(object) === 1)
+    .filter((index) => index >= 0 && index < flat.length)
+    .map((index) => flat[index])
+    .filter((entry) => entry.type === OBJECT_TEXT)
+    .map((entry) => entry.object)
 
   if (byIndex.length === requested.length && byIndex.length) return byIndex
 
   const textPage = module._FPDFText_LoadPage(page)
   if (!textPage) throw new Error('The page text could not be loaded.')
   try {
-    for (let i = 0; i < count; i++) {
-      const candidate = module._FPDFPage_GetObject(page, i)
-      if (!candidate || module._FPDFPageObj_GetType(candidate) !== 1) continue
-      if (normalizedText(readTextObject(module, candidate, textPage)) === normalizedText(selection.text)) return [candidate]
+    for (const entry of flat) {
+      if (entry.type !== OBJECT_TEXT) continue
+      if (normalizedText(readTextObject(module, entry.object, textPage)) === normalizedText(selection.text)) return [entry.object]
     }
   } finally {
     module._FPDFText_ClosePage(textPage)
@@ -618,20 +669,27 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
   return withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, selection.page)
     if (!page) throw new Error('The selected PDF page could not be loaded.')
-    const scratch = module.wasmExports.malloc(64)
+    const scratch = module.wasmExports.malloc(96)
     try {
       const objects = findSelectedTextObjects(module, page, selection)
-      const total = module._FPDFPage_CountObjects(page)
+      const flat = flattenObjects(module, page)
+      const entryOf = new Map(flat.map((entry) => [entry.object, entry]))
+      const containerPath = entryOf.get(objects[0])?.path ?? []
+      const samePath = (a: number[], b: number[]) => a.length === b.length && a.every((value, i) => value === b[i])
+      if (objects.some((object) => !samePath(entryOf.get(object)?.path ?? [], containerPath))) {
+        throw new Error('This line is made of text from different page elements and cannot be edited safely.')
+      }
+      // Ordinal of each text object among the text objects of its own container (the page or one form).
       const ordinalOf = new Map<number, number>()
       let ordinal = 0
-      for (let i = 0; i < total; i++) {
-        const object = module._FPDFPage_GetObject(page, i)
-        if (object && module._FPDFPageObj_GetType(object) === OBJECT_TEXT) ordinalOf.set(object, ordinal++)
+      for (const entry of flat) {
+        if (entry.type === OBJECT_TEXT && samePath(entry.path, containerPath)) ordinalOf.set(entry.object, ordinal++)
       }
       const textPage = module._FPDFText_LoadPage(page)
       if (!textPage) throw new Error('The page text could not be loaded.')
       const counts = new Map<number, number>()
       const firstChar = new Map<number, number>()
+      const boxes = new Map<number, { l: number; r: number; b: number; t: number }>()
       try {
         const chars = module._FPDFText_CountChars(textPage)
         for (let i = 0; i < chars; i++) {
@@ -640,6 +698,14 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
           if (!owner) continue
           counts.set(owner, (counts.get(owner) || 0) + 1)
           if (!firstChar.has(owner)) firstChar.set(owner, i)
+          if (module._FPDFText_GetCharBox(textPage, i, scratch + 48, scratch + 56, scratch + 64, scratch + 72)) {
+            const l = new DataView(module.HEAPU8.buffer).getFloat64(scratch + 48, true)
+            const r = new DataView(module.HEAPU8.buffer).getFloat64(scratch + 56, true)
+            const b = new DataView(module.HEAPU8.buffer).getFloat64(scratch + 64, true)
+            const t = new DataView(module.HEAPU8.buffer).getFloat64(scratch + 72, true)
+            const prev = boxes.get(owner)
+            boxes.set(owner, prev ? { l: Math.min(prev.l, l), r: Math.max(prev.r, r), b: Math.min(prev.b, b), t: Math.max(prev.t, t) } : { l, r, b, t })
+          }
         }
         const view = () => new DataView(module.HEAPU8.buffer)
         const anchor = objects[0]
@@ -659,6 +725,14 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
             width += Math.hypot(view().getFloat32(scratch + 40, true) - view().getFloat32(scratch + 32, true), Math.abs(angle) > 1 ? view().getFloat32(scratch + 44, true) - view().getFloat32(scratch + 36, true) : 0)
           }
         }
+        // Inside a Form XObject, font size and object bounds are in the form's own units; the characters'
+        // on-page boxes are in page units, so derive size and width from those instead.
+        let measuredSize = fontSize
+        if (containerPath.length) {
+          const anchorBox = boxes.get(anchor)
+          if (anchorBox) measuredSize = (anchorBox.t - anchorBox.b) / 0.98
+          width = objects.reduce((sum, object) => { const box = boxes.get(object); return sum + (box ? box.r - box.l : 0) }, 0)
+        }
         const font = module._FPDFTextObj_GetFont(anchor)
         const standardFont = chooseStandardFont(
           font ? readFontBaseName(module, font) : '',
@@ -667,12 +741,13 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
           0,
         )
         const ordinals = objects.map((object) => ordinalOf.get(object))
-        if (ordinals.some((value) => value === undefined)) throw new Error('This text sits inside a nested page element and cannot be edited safely.')
+        if (ordinals.some((value) => value === undefined)) throw new Error('The selected text could not be matched to the page content.')
         return {
           ordinals: ordinals as number[],
           charCounts: objects.map((object) => counts.get(object) || 0),
           topLevelTextCount: ordinal,
-          origin, angle, fontSize, color, width, standardFont,
+          containerPath,
+          origin, angle, fontSize: measuredSize, color, width, standardFont,
         }
       } finally { module._FPDFText_ClosePage(textPage) }
     } finally {
@@ -688,11 +763,15 @@ async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSele
  * anything outside the edited line changed, the original content stream is patched instead.
  */
 export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<NativeTextReplaceResult> {
-  const direct = await replaceNativeTextObjectUnchecked(bytes, selection, nextText)
   const region = editedRegion(selection, nextText.length)
-  if (await changedOutside(bytes, direct.bytes, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+  // Text inside a Form XObject cannot be saved by PDFium's page rewrite; patch the stream directly.
+  const first = await inspectTextForPatch(bytes, selection).catch(() => null)
+  if (!first || first.containerPath.length === 0) {
+    const direct = await replaceNativeTextObjectUnchecked(bytes, selection, nextText)
+    if (await changedOutside(bytes, direct.bytes, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+  }
 
-  const info = await inspectTextForPatch(bytes, selection)
+  const info = first ?? await inspectTextForPatch(bytes, selection)
   const patched = await patchTextInContentStream(bytes, selection.page, info, nextText)
   if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
     throw new Error('This page could not be edited without changing other content, so nothing was changed.')
@@ -701,11 +780,14 @@ export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, select
 }
 
 export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
-  const direct = await deleteNativeTextObjectUnchecked(bytes, selection)
   const region = editedRegion(selection, selection.text.length)
-  if (await changedOutside(bytes, direct, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+  const first = await inspectTextForPatch(bytes, selection).catch(() => null)
+  if (!first || first.containerPath.length === 0) {
+    const direct = await deleteNativeTextObjectUnchecked(bytes, selection)
+    if (await changedOutside(bytes, direct, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+  }
 
-  const info = await inspectTextForPatch(bytes, selection)
+  const info = first ?? await inspectTextForPatch(bytes, selection)
   const patched = await patchTextInContentStream(bytes, selection.page, info, null)
   if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
     throw new Error('This page could not be edited without changing other content, so nothing was changed.')

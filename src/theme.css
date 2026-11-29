@@ -227,3 +227,15 @@ body.pdf-product-editor .forge-context-bar .search-box { flex: 1 1 150px !import
   body.pdf-product-editor .forge-context-bar .tool-group button { padding-inline: 8px !important; }
   body.pdf-product-editor .forge-context-bar .tool-group button > span:not(.signature-icon) { display: none !important; }
 }
+
+/* Error alert: failures must be visible on every screen (the status line is not). */
+.app-error-alert {
+  position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 400;
+  display: flex; align-items: flex-start; gap: 12px; max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 14px; border-radius: 10px;
+  background: var(--ui-chrome); color: var(--ui-text);
+  border: 1px solid var(--ui-danger); border-left-width: 4px;
+  box-shadow: var(--ui-shadow-menu); font: 500 13px/1.45 var(--ui-font);
+}
+.app-error-alert button { border: 0; background: transparent; color: var(--ui-muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.app-error-alert button:hover { color: var(--ui-text); }

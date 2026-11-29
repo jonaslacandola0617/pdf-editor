@@ -41,7 +41,10 @@ export const test = base.extend<{ runtimeGuard: void }>({
       body: JSON.stringify({ exceptions, consoleErrors, outboundWrites, failedRequests }, null, 2), contentType: 'application/json',
     })
     expect(exceptions, 'Uncaught browser exceptions').toEqual([])
-    expect(consoleErrors, 'Unexpected browser console errors').toEqual([])
+    // Tests that deliberately trigger a handled failure (the app logs it) declare it with an annotation.
+    if (!testInfo.annotations.some((annotation) => annotation.type === 'expect-console-errors')) {
+      expect(consoleErrors, 'Unexpected browser console errors').toEqual([])
+    }
     expect(outboundWrites, 'Core editing must not upload document data').toEqual([])
     expect(failedRequests, 'Browser requests failed').toEqual([])
   }, { auto: true }],

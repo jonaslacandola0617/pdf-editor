@@ -3,7 +3,9 @@ import {
   PDFDict,
   PDFDocument,
   PDFName,
+  PDFNumber,
   PDFRawStream,
+  PDFRef,
   PDFStream,
   StandardFonts,
   decodePDFRawStream,
@@ -164,6 +166,8 @@ export type TextPatchInfo = {
   /** Glyph codes PDFium counted in each selected object. */
   charCounts: number[]
   topLevelTextCount: number
+  /** Which Form XObject holds the text: index among the forms of each container, outermost first. Empty = the page itself. */
+  containerPath: number[]
   /** Baseline origin of the first character in PDF user space, rotation in degrees, effective size. */
   origin: { x: number; y: number }
   angle: number
@@ -190,20 +194,58 @@ function pageContentStreams(pdf: PDFDocument, pageIndex: number) {
   return streams
 }
 
+function pageResources(pdf: PDFDocument, pageIndex: number): PDFDict | undefined {
+  let node: PDFDict | undefined = pdf.getPage(pageIndex).node
+  for (let depth = 0; node && depth < 16; depth++) {
+    const found = pdf.context.lookupMaybe(node.get(PDFName.of('Resources')), PDFDict)
+    if (found) return found
+    node = pdf.context.lookupMaybe(node.get(PDFName.of('Parent')), PDFDict)
+  }
+  return undefined
+}
+
+type FormTarget = { ref: PDFRef | null; stream: PDFStream; resources: PDFDict | undefined }
+
+/** The Form XObject reached by following `path` (k-th form drawn by `Do` at each level). */
+function resolveForm(pdf: PDFDocument, pageIndex: number, path: number[]): FormTarget {
+  const unusual = 'This text is inside a page element that could not be located safely.'
+  let bytes: Uint8Array = (() => {
+    const chunks = pageContentStreams(pdf, pageIndex).map((s) => decodeStream(s))
+    const out = new Uint8Array(chunks.reduce((n, c) => n + c.length + 1, 0))
+    let at = 0
+    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; out[at++] = 0x0a }
+    return out
+  })()
+  let resources = pageResources(pdf, pageIndex)
+  let target: FormTarget | null = null
+  for (const wanted of path) {
+    const xobjects = resources && pdf.context.lookupMaybe(resources.get(PDFName.of('XObject')), PDFDict)
+    if (!xobjects) throw new Error(unusual)
+    const forms: Array<{ name: string; ref: PDFRef | null; stream: PDFStream }> = []
+    for (const op of scanContentStream(bytes)) {
+      if (op.name !== 'Do' || !op.operandNames.length) continue
+      const name = op.operandNames[op.operandNames.length - 1]
+      const raw = xobjects.get(PDFName.of(name))
+      const stream = pdf.context.lookupMaybe(raw, PDFStream)
+      if (stream && stream.dict.get(PDFName.of('Subtype'))?.toString() === '/Form') forms.push({ name, ref: raw instanceof PDFRef ? raw : null, stream })
+    }
+    const chosen = forms[wanted]
+    if (!chosen) throw new Error(unusual)
+    if (forms.filter((form) => form.name === chosen.name).length > 1) throw new Error('This text is in a graphic that is reused on the page, so editing it would change every copy.')
+    bytes = decodeStream(chosen.stream)
+    resources = pdf.context.lookupMaybe(chosen.stream.dict.get(PDFName.of('Resources')), PDFDict) ?? resources
+    target = { ref: chosen.ref, stream: chosen.stream, resources }
+  }
+  if (!target) throw new Error(unusual)
+  return target
+}
+
 function decodeStream(stream: PDFStream) {
   return stream instanceof PDFRawStream ? decodePDFRawStream(stream).decode() : stream.getContents()
 }
 
-function fontIsTwoByte(pdf: PDFDocument, pageIndex: number, fontName: string | null) {
+function fontIsTwoByte(pdf: PDFDocument, resources: PDFDict | undefined, fontName: string | null) {
   if (!fontName) return false
-  const page = pdf.getPage(pageIndex)
-  let node: { get(name: PDFName): unknown } | undefined = page.node
-  let resources: PDFDict | undefined
-  for (let depth = 0; node && depth < 16; depth++) {
-    const found = pdf.context.lookupMaybe((node as unknown as { get(n: PDFName): never }).get(PDFName.of('Resources')), PDFDict)
-    if (found) { resources = found; break }
-    node = pdf.context.lookupMaybe((node as unknown as { get(n: PDFName): never }).get(PDFName.of('Parent')), PDFDict) as never
-  }
   const fonts = resources && pdf.context.lookupMaybe(resources.get(PDFName.of('Font')), PDFDict)
   const font = fonts && pdf.context.lookupMaybe(fonts.get(PDFName.of(fontName)), PDFDict)
   return font?.get(PDFName.of('Subtype'))?.toString() === '/Type0'
@@ -216,8 +258,10 @@ function fontIsTwoByte(pdf: PDFDocument, pageIndex: number, fontName: string | n
  */
 export async function patchTextInContentStream(bytes: ArrayBuffer, pageIndex: number, info: TextPatchInfo, nextText: string | null): Promise<ArrayBuffer> {
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true })
-  const streams = pageContentStreams(pdf, pageIndex)
+  const form = info.containerPath.length ? resolveForm(pdf, pageIndex, info.containerPath) : null
+  const streams = form ? [form.stream] : pageContentStreams(pdf, pageIndex)
   if (!streams.length) throw new Error('This page has no content stream to edit.')
+  const resources = form ? form.resources : pageResources(pdf, pageIndex)
   const chunks = streams.map(decodeStream)
   const total = chunks.reduce((sum, chunk) => sum + chunk.length + 1, 0)
   const data = new Uint8Array(total)
@@ -231,7 +275,7 @@ export async function patchTextInContentStream(bytes: ArrayBuffer, pageIndex: nu
   const targets = info.ordinals.map((ordinal, n) => ({ show: shows[ordinal], expected: info.charCounts[n] }))
   for (const { show, expected } of targets) {
     if (!show) throw new Error(unsure)
-    const codes = fontIsTwoByte(pdf, pageIndex, show.font) ? show.stringBytes / 2 : show.stringBytes
+    const codes = fontIsTwoByte(pdf, resources, show.font) ? show.stringBytes / 2 : show.stringBytes
     if (codes !== expected) throw new Error(unsure)
   }
 
@@ -259,8 +303,17 @@ export async function patchTextInContentStream(bytes: ArrayBuffer, pageIndex: nu
   }
 
   const page = pdf.getPage(pageIndex)
-  const stream = pdf.context.flateStream(output)
-  page.node.set(PDFName.of('Contents'), pdf.context.register(stream))
+  if (form) {
+    // Rewrite the group's own stream in place (same dictionary, uncompressed) so the page layout is untouched.
+    const dict = form.stream.dict.clone()
+    dict.delete(PDFName.of('Filter'))
+    dict.delete(PDFName.of('DecodeParms'))
+    dict.set(PDFName.of('Length'), PDFNumber.of(output.length))
+    if (!form.ref) throw new Error('This text is in an embedded graphic that cannot be edited safely.')
+    pdf.context.assign(form.ref, PDFRawStream.of(dict, output))
+  } else {
+    page.node.set(PDFName.of('Contents'), pdf.context.register(pdf.context.flateStream(output)))
+  }
 
   if (nextText !== null) {
     const fontKey = STANDARD[info.standardFont] || StandardFonts.Helvetica
