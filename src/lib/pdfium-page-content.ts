@@ -74,6 +74,8 @@ export type TextContentUpdate = {
 export type ImageContentUpdate = { geometry: PageContentGeometry }
 export type ExtractedImage = { width: number; height: number; rgba: Uint8Array }
 
+import { DAMAGE_THRESHOLD, changedOutside } from './render-compare'
+
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number }
 
 let libraryPromise: Promise<PdfiumLibraryUnsafe> | null = null
@@ -304,7 +306,7 @@ export async function listNativePageContent(bytes: ArrayBuffer, pageIndex: numbe
   })
 }
 
-export async function updateNativeTextContent(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, update: TextContentUpdate) {
+async function updateNativeTextContentUnchecked(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, update: TextContentUpdate) {
   return withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, pageIndex)
     if (!page) throw new Error('The PDF page could not be loaded.')
@@ -343,7 +345,7 @@ export async function updateNativeTextContent(bytes: ArrayBuffer, pageIndex: num
   })
 }
 
-export async function updateNativeImageGeometry(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, geometry: PageContentGeometry) {
+async function updateNativeImageGeometryUnchecked(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, geometry: PageContentGeometry) {
   return withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, pageIndex)
     if (!page) throw new Error('The PDF page could not be loaded.')
@@ -358,7 +360,7 @@ export async function updateNativeImageGeometry(bytes: ArrayBuffer, pageIndex: n
   })
 }
 
-export async function replaceNativeImageBitmap(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, file: Blob) {
+async function replaceNativeImageBitmapUnchecked(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, file: Blob) {
   const sourceBitmap = await createImageBitmap(file)
   const canvas = document.createElement('canvas'); canvas.width = sourceBitmap.width; canvas.height = sourceBitmap.height
   const context = canvas.getContext('2d', { willReadFrequently: true })
@@ -424,7 +426,7 @@ export async function extractNativeImage(bytes: ArrayBuffer, pageIndex: number, 
   })
 }
 
-export async function deleteNativePageContentObject(bytes: ArrayBuffer, pageIndex: number, objectIndex: number) {
+async function deleteNativePageContentObjectUnchecked(bytes: ArrayBuffer, pageIndex: number, objectIndex: number) {
   return withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, pageIndex)
     if (!page) throw new Error('The PDF page could not be loaded.')
@@ -438,4 +440,40 @@ export async function deleteNativePageContentObject(bytes: ArrayBuffer, pageInde
       return result
     } finally { module._FPDF_ClosePage(page) }
   })
+}
+
+
+// ---- Checked entry points -------------------------------------------------------------------
+// PDFium rewrites the page's whole content stream when saving, which silently damages pages with
+// gradients, patterns or soft masks. Each edit is therefore compared with the original render and
+// rejected if anything outside the edited object changed.
+
+const UNSAFE_PAGE_MESSAGE = 'This page contains gradients, transparency or other content that cannot be rewritten safely, so nothing was changed.'
+
+async function checkedPageEdit(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, run: () => Promise<ArrayBuffer>, objectRemains: boolean) {
+  const before = await listNativePageContent(bytes, pageIndex)
+  const result = await run()
+  const regions = before.filter((item) => item.objectIndex === objectIndex).map((item) => item.geometry)
+  if (objectRemains) {
+    const after = await listNativePageContent(result, pageIndex).catch(() => [])
+    regions.push(...after.filter((item) => item.objectIndex === objectIndex).map((item) => item.geometry))
+  }
+  if (await changedOutside(bytes, result, pageIndex, regions) > DAMAGE_THRESHOLD) throw new Error(UNSAFE_PAGE_MESSAGE)
+  return result
+}
+
+export function updateNativeTextContent(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, update: TextContentUpdate) {
+  return checkedPageEdit(bytes, pageIndex, objectIndex, () => updateNativeTextContentUnchecked(bytes, pageIndex, objectIndex, update), true)
+}
+
+export function updateNativeImageGeometry(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, geometry: PageContentGeometry) {
+  return checkedPageEdit(bytes, pageIndex, objectIndex, () => updateNativeImageGeometryUnchecked(bytes, pageIndex, objectIndex, geometry), true)
+}
+
+export function replaceNativeImageBitmap(bytes: ArrayBuffer, pageIndex: number, objectIndex: number, file: Blob) {
+  return checkedPageEdit(bytes, pageIndex, objectIndex, () => replaceNativeImageBitmapUnchecked(bytes, pageIndex, objectIndex, file), true)
+}
+
+export function deleteNativePageContentObject(bytes: ArrayBuffer, pageIndex: number, objectIndex: number) {
+  return checkedPageEdit(bytes, pageIndex, objectIndex, () => deleteNativePageContentObjectUnchecked(bytes, pageIndex, objectIndex), false)
 }

@@ -1,6 +1,8 @@
 import pdfiumWasmUrl from '@hyzyla/pdfium/pdfium.wasm?url'
 import type { NativeTextSelection } from '../types'
 import { expandWasmFunctionTable } from './wasm-table'
+import { patchTextInContentStream, type TextPatchInfo } from './content-stream-edit'
+import { DAMAGE_THRESHOLD, changedOutside, type NormRect } from './render-compare'
 
 type PdfiumRuntime = {
   HEAPU8: Uint8Array
@@ -33,6 +35,8 @@ type PdfiumRuntime = {
   _FPDFTextObj_SetTextRenderMode: (object: number, mode: number) => number
   _FPDFText_GetCharBox: (textPage: number, index: number, left: number, right: number, bottom: number, top: number) => number
   _FPDFText_GetCharOrigin: (textPage: number, index: number, x: number, y: number) => number
+  _FPDFText_GetFontSize: (textPage: number, index: number) => number
+  _FPDFText_GetCharAngle: (textPage: number, index: number) => number
   _FPDFText_IsGenerated: (textPage: number, index: number) => number
   _FPDFText_GetBoundedText: (textPage: number, left: number, top: number, right: number, bottom: number, buffer: number, length: number) => number
   _FPDFPageObj_NewTextObj: (document: number, font: number, fontSize: number) => number
@@ -446,7 +450,7 @@ function sameText(a: string, b: string) {
  * built-in font (same position, size, colour and transform) so what the user typed
  * is exactly what is written, and we tell them the font was substituted.
  */
-export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<NativeTextReplaceResult> {
+async function replaceNativeTextObjectUnchecked(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<NativeTextReplaceResult> {
   if (!nextText.length) throw new Error('Use Delete text line to remove this text completely.')
 
   const direct = await withDocument(bytes, (module, document) => {
@@ -575,7 +579,7 @@ export async function replaceNativeTextObject(bytes: ArrayBuffer, selection: Nat
   return (await replaceNativeTextObjectDetailed(bytes, selection, nextText)).bytes
 }
 
-export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
+async function deleteNativeTextObjectUnchecked(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
   return withDocument(bytes, (module, document) => {
     const page = module._FPDF_LoadPage(document.documentIdx, selection.page)
     if (!page) throw new Error('The selected PDF page could not be loaded.')
@@ -598,6 +602,116 @@ export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: Nati
   })
 }
 
+
+/** Page area (fractions) the edit is allowed to change: the old line, widened for longer text. */
+function editedRegion(selection: NativeTextSelection, newLength: number): NormRect {
+  const grow = Math.max(1, newLength / Math.max(1, selection.text.length)) * 1.25
+  return { x: selection.x, y: selection.y, width: Math.min(1 - selection.x, selection.width * grow), height: selection.height }
+}
+
+/**
+ * Everything the content-stream patcher needs to know about the selected line, read from PDFium:
+ * which top-level text objects it is (by order on the page), how many glyph codes each has, and
+ * where/how the replacement should be drawn.
+ */
+async function inspectTextForPatch(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<TextPatchInfo> {
+  return withDocument(bytes, (module, document) => {
+    const page = module._FPDF_LoadPage(document.documentIdx, selection.page)
+    if (!page) throw new Error('The selected PDF page could not be loaded.')
+    const scratch = module.wasmExports.malloc(64)
+    try {
+      const objects = findSelectedTextObjects(module, page, selection)
+      const total = module._FPDFPage_CountObjects(page)
+      const ordinalOf = new Map<number, number>()
+      let ordinal = 0
+      for (let i = 0; i < total; i++) {
+        const object = module._FPDFPage_GetObject(page, i)
+        if (object && module._FPDFPageObj_GetType(object) === OBJECT_TEXT) ordinalOf.set(object, ordinal++)
+      }
+      const textPage = module._FPDFText_LoadPage(page)
+      if (!textPage) throw new Error('The page text could not be loaded.')
+      const counts = new Map<number, number>()
+      const firstChar = new Map<number, number>()
+      try {
+        const chars = module._FPDFText_CountChars(textPage)
+        for (let i = 0; i < chars; i++) {
+          if (module._FPDFText_IsGenerated(textPage, i)) continue
+          const owner = module._FPDFText_GetTextObject(textPage, i)
+          if (!owner) continue
+          counts.set(owner, (counts.get(owner) || 0) + 1)
+          if (!firstChar.has(owner)) firstChar.set(owner, i)
+        }
+        const view = () => new DataView(module.HEAPU8.buffer)
+        const anchor = objects[0]
+        const first = firstChar.get(anchor)
+        if (first === undefined) throw new Error('The selected text could not be located.')
+        module._FPDFText_GetCharOrigin(textPage, first, scratch, scratch + 8)
+        const origin = { x: view().getFloat64(scratch, true), y: view().getFloat64(scratch + 8, true) }
+        const fontSize = module._FPDFText_GetFontSize(textPage, first) || module._FPDFTextObj_GetFontSize?.(anchor) || 12
+        const angle = (module._FPDFText_GetCharAngle(textPage, first) * 180) / Math.PI
+        let color: [number, number, number] = [0, 0, 0]
+        if (module._FPDFPageObj_GetFillColor(anchor, scratch + 16, scratch + 20, scratch + 24, scratch + 28)) {
+          color = [view().getUint32(scratch + 16, true), view().getUint32(scratch + 20, true), view().getUint32(scratch + 24, true)]
+        }
+        let width = 0
+        for (const object of objects) {
+          if (module._FPDFPageObj_GetBounds(object, scratch + 32, scratch + 36, scratch + 40, scratch + 44)) {
+            width += Math.hypot(view().getFloat32(scratch + 40, true) - view().getFloat32(scratch + 32, true), Math.abs(angle) > 1 ? view().getFloat32(scratch + 44, true) - view().getFloat32(scratch + 36, true) : 0)
+          }
+        }
+        const font = module._FPDFTextObj_GetFont(anchor)
+        const standardFont = chooseStandardFont(
+          font ? readFontBaseName(module, font) : '',
+          font ? module._FPDFFont_GetFlags(font) : 0,
+          font ? module._FPDFFont_GetWeight(font) : 400,
+          0,
+        )
+        const ordinals = objects.map((object) => ordinalOf.get(object))
+        if (ordinals.some((value) => value === undefined)) throw new Error('This text sits inside a nested page element and cannot be edited safely.')
+        return {
+          ordinals: ordinals as number[],
+          charCounts: objects.map((object) => counts.get(object) || 0),
+          topLevelTextCount: ordinal,
+          origin, angle, fontSize, color, width, standardFont,
+        }
+      } finally { module._FPDFText_ClosePage(textPage) }
+    } finally {
+      module.wasmExports.free(scratch)
+      module._FPDF_ClosePage(page)
+    }
+  })
+}
+
+/**
+ * Replace a text line. PDFium rewrites the whole page when saving, which silently damages pages with
+ * gradients, patterns or soft masks. The result is therefore compared with the original render; if
+ * anything outside the edited line changed, the original content stream is patched instead.
+ */
+export async function replaceNativeTextObjectDetailed(bytes: ArrayBuffer, selection: NativeTextSelection, nextText: string): Promise<NativeTextReplaceResult> {
+  const direct = await replaceNativeTextObjectUnchecked(bytes, selection, nextText)
+  const region = editedRegion(selection, nextText.length)
+  if (await changedOutside(bytes, direct.bytes, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+
+  const info = await inspectTextForPatch(bytes, selection)
+  const patched = await patchTextInContentStream(bytes, selection.page, info, nextText)
+  if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
+    throw new Error('This page could not be edited without changing other content, so nothing was changed.')
+  }
+  return { bytes: patched, notice: `Text updated. This page has gradients or transparency, so the line was rewritten in ${info.standardFont.replace('-', ' ')} to keep everything else exactly as it was.` }
+}
+
+export async function deleteNativeTextObject(bytes: ArrayBuffer, selection: NativeTextSelection): Promise<ArrayBuffer> {
+  const direct = await deleteNativeTextObjectUnchecked(bytes, selection)
+  const region = editedRegion(selection, selection.text.length)
+  if (await changedOutside(bytes, direct, selection.page, [region]) <= DAMAGE_THRESHOLD) return direct
+
+  const info = await inspectTextForPatch(bytes, selection)
+  const patched = await patchTextInContentStream(bytes, selection.page, info, null)
+  if (await changedOutside(bytes, patched, selection.page, [region]) > DAMAGE_THRESHOLD) {
+    throw new Error('This page could not be edited without changing other content, so nothing was changed.')
+  }
+  return patched
+}
 
 export type PageRect = { left: number; bottom: number; right: number; top: number }
 export type RedactionJob = { pageIndex: number; rects: PageRect[] }

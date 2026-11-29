@@ -4,6 +4,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, degrees, rgb } from
 import type { Annotation } from '../types'
 import { redactPageContent, type PageRect } from './pdfium-edit'
 import { rewritePdf } from './security'
+import { DAMAGE_THRESHOLD, changedOutside, type NormRect } from './render-compare'
 
 rawPdfjs.GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -34,6 +35,14 @@ function rectsFor(page: rawPdfjs.PDFPageProxy, rotation: number | undefined, mar
     const b = viewport.convertToPdfPoint(x2, y2)
     return { left: Math.min(a[0], b[0]), right: Math.max(a[0], b[0]), bottom: Math.min(a[1], b[1]), top: Math.max(a[1], b[1]) }
   })
+}
+
+/** A user-space rectangle as page fractions from the top-left of the unrotated page. */
+function normalizedRect(page: rawPdfjs.PDFPageProxy, rect: PageRect): NormRect {
+  const viewport = page.getViewport({ scale: 1, rotation: 0 })
+  const [x1, y1] = viewport.convertToViewportPoint(rect.left, rect.bottom)
+  const [x2, y2] = viewport.convertToViewportPoint(rect.right, rect.top)
+  return { x: Math.min(x1, x2) / viewport.width, y: Math.min(y1, y2) / viewport.height, width: Math.abs(x2 - x1) / viewport.width, height: Math.abs(y2 - y1) / viewport.height }
 }
 
 function annotationRect(dict: PDFDict): PageRect | null {
@@ -140,6 +149,14 @@ export async function secureRedactPdfDetailed(
       Array.from(rectsByPage, ([pageIndex, rects]) => ({ pageIndex, rects })),
     )
     const unsafe = new Set(unsafePages)
+    // PDFium rewrites the whole page; if that damaged anything outside the redaction boxes (gradients,
+    // patterns, soft masks), burn that page in as pixels instead of shipping a corrupted page.
+    for (const [pageIndex, rects] of rectsByPage) {
+      if (unsafe.has(pageIndex)) continue
+      const page = await sourceJs.getPage(pageIndex + 1)
+      const damage = await changedOutside(bytes, processed, pageIndex, rects.map((rect) => normalizedRect(page, rect)))
+      if (damage > DAMAGE_THRESHOLD) unsafe.add(pageIndex)
+    }
 
     const pdf = await PDFDocument.load(processed, { ignoreEncryption: true })
     const pages = pdf.getPages()

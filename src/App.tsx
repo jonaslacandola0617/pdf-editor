@@ -1053,6 +1053,8 @@ export default function App() {
   const changeFormField = async (field: FormFieldState, nextValue: string | string[] | boolean) => {
     if (!bytes) return
     pushHistory()
+    // Show the new value immediately; writing it into the PDF can take a moment on large files.
+    setFormFields((items) => items.map((item) => item.name === field.name ? { ...item, value: nextValue } : item))
     try {
       const next = await updateFormField(bytes, field, nextValue)
       setBytes(next)
@@ -1060,6 +1062,7 @@ export default function App() {
       setStatus('Form field updated')
     } catch (error) {
       console.error(error)
+      setFormFields(await readFormFields(bytes).catch(() => []))
       setStatus('This form field could not be changed.')
     }
   }

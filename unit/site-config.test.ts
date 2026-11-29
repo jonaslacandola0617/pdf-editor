@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
@@ -44,4 +45,16 @@ test('content security policy blocks plugins and inline executable scripts', () 
   assert.match(scriptPolicy, /'sha256-[^']+'/)
   assert.doesNotMatch(scriptPolicy, /'unsafe-inline'/)
   assert.doesNotMatch(scriptPolicy.replace(/'wasm-unsafe-eval'/g, ''), /'unsafe-eval'/)
+})
+
+test('every inline executable script in index.html is allowed by the CSP hash', () => {
+  // A stale hash makes the browser block the script ("Executing inline script violates the Content Security Policy").
+  const csp = header('Content-Security-Policy')
+  const scriptPolicy = csp.match(/script-src[^;]+/)?.[0] || ''
+  const inline = [...index.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map((match) => match[1])
+  assert.ok(inline.length > 0, 'expected at least one inline script to check')
+  for (const body of inline) {
+    const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`
+    assert.ok(scriptPolicy.includes(hash), `CSP script-src is missing ${hash} for the inline script starting: ${body.trim().slice(0, 60)}`)
+  }
 })
