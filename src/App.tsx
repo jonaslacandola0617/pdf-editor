@@ -240,7 +240,8 @@ export default function App() {
   }, [refreshLibrary])
 
   useEffect(() => {
-    if (!bytes || panel !== 'forms') { setAdvancedFormFields([]); return }
+    // Widgets are needed for the Forms panel and for filling fields directly on the page.
+    if (!bytes || (panel !== 'forms' && !formFields.length)) { setAdvancedFormFields([]); return }
     let cancelled = false
     void listAdvancedFormFields(bytes).then(fields => {
       if (!cancelled) setAdvancedFormFields(fields)
@@ -248,7 +249,7 @@ export default function App() {
       if (!cancelled) setAdvancedFormFields([])
     })
     return () => { cancelled = true }
-  }, [bytes, panel])
+  }, [bytes, panel, formFields.length])
 
   useEffect(() => {
     if (panel !== 'forms') {
@@ -1193,6 +1194,8 @@ export default function App() {
       selectedFormWidgets,
       onSelectFormWidget: selectFormWidget,
       onCommitFormWidget: commitFormWidget,
+      fillFields: formFields,
+      onFillField: changeFormField,
     }
 
     if (lazy) {
@@ -1269,7 +1272,7 @@ export default function App() {
                     <span className="pdf-file-icon">PDF</span>
                     <span className="recent-meta">
                       <strong>{document.name}</strong>
-                      <small>{document.pageCount} pages · {fileSize(document.size)}</small>
+                      <small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {fileSize(document.size)}</small>
                     </span>
                     <ChevronRight size={16} />
                   </button>
@@ -1307,7 +1310,7 @@ export default function App() {
         <div className="brand compact"><span className="brand-mark">P</span><span>PDF Forge</span></div>
         <div className="doc-title">
           <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Document name" />
-          <span>{pageCount} pages · {fileSize(bytes.byteLength)}</span>
+          <span>{pageCount} {pageCount === 1 ? 'page' : 'pages'} · {fileSize(bytes.byteLength)}</span>
         </div>
         <div className="top-actions">
           <span className={`document-save-state ${saveState}`} aria-live="polite"><Check size={13} />{saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Unsaved changes'}</span>
@@ -1420,7 +1423,7 @@ export default function App() {
                   <div key={document.id} className={`library-item ${document.id === activeId ? 'active' : ''}`}>
                     <button onClick={() => void openLibraryDoc(document)}>
                       <span className="pdf-file-icon">PDF</span>
-                      <span><strong>{document.name}</strong><small>{document.pageCount} pages · {fileSize(document.size)}</small></span>
+                      <span><strong>{document.name}</strong><small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {fileSize(document.size)}</small></span>
                     </button>
                     <button
                       className="trash-mini"

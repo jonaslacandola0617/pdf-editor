@@ -38,7 +38,7 @@ function rotatePoint(x: number, y: number, rotation: number) {
   return { x, y }
 }
 
-function transformGeometry(geometry: FormWidgetGeometry, rotation: number) {
+export function transformGeometry(geometry: FormWidgetGeometry, rotation: number) {
   const corners = [
     rotatePoint(geometry.x, geometry.y, rotation),
     rotatePoint(geometry.x + geometry.width, geometry.y, rotation),

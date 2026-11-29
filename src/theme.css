@@ -121,8 +121,8 @@ body { font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiase
 button, input, textarea, select { font-family: inherit; }
 
 /* ---- Form controls: legacy layers hard-coded dark inputs ---- */
-input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
-select, textarea {
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not(.form-fill-input),
+select:not(.form-fill-select), textarea {
   background: var(--ui-raised) !important;
   color: var(--ui-text) !important;
   border-color: var(--ui-line-strong) !important;
