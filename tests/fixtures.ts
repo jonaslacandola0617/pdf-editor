@@ -1,5 +1,11 @@
 import { test as base, expect } from '@playwright/test'
+import { createRequire } from 'node:module'
+import { mkdirSync, writeFileSync } from 'node:fs'
 export * from '@playwright/test'
+
+// Optional CSS audit: CSS_COV_DIR=<dir> records which rules applied during each test
+// (see scripts/css-audit/README.md). Off unless the variable is set.
+const cssAudit = process.env.CSS_COV_DIR ? createRequire(import.meta.url)('../scripts/css-audit/cdp.cjs') : null
 
 // Every browser scenario enforces these cross-cutting product contracts.
 export const test = base.extend<{ runtimeGuard: void }>({
@@ -23,7 +29,14 @@ export const test = base.extend<{ runtimeGuard: void }>({
         outboundWrites.push(`${request.method()} ${url.origin}${url.pathname}`)
       }
     })
+    const usage = cssAudit ? await cssAudit.startUsage(page) : null
     await use()
+    if (usage && cssAudit) {
+      try {
+        mkdirSync(process.env.CSS_COV_DIR!, { recursive: true })
+        writeFileSync(`${process.env.CSS_COV_DIR}/${testInfo.testId}.json`, JSON.stringify(await cssAudit.stopUsage(usage)))
+      } catch { /* page already closed */ }
+    }
     await testInfo.attach('runtime-and-privacy', {
       body: JSON.stringify({ exceptions, consoleErrors, outboundWrites, failedRequests }, null, 2), contentType: 'application/json',
     })
