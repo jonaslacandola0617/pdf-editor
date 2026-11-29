@@ -28,7 +28,7 @@ Colours and type come from one token file, `src/theme.css` (dark by default, lig
 
 ## Workbench UX
 
-The loaded-document Workbench is intentionally canvas-first. A labeled Navigator contains document-level areas such as Pages, Comments, Forms, Library, Info, and Bookmarks. Properties stay collapsed until they are relevant, while Edit, Review, Sign, and Pages modes progressively disclose task-specific tools.
+The loaded-document Workbench is intentionally canvas-first, laid out like Acrobat: an icon rail + panel on the left, the document in the middle, and a persistent, searchable **Tools pane** on the right (collapsible to an icon rail; the choice is remembered). Tools-pane entries drive the real tools and Document tools, never a second copy. A labeled Navigator contains document-level areas such as Pages, Comments, Forms, Library, Info, and Bookmarks. Properties stay collapsed until they are relevant, while Edit, Review, Sign, and Pages modes progressively disclose task-specific tools.
 
 ## Development
 

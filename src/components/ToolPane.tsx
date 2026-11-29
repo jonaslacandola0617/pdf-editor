@@ -124,7 +124,7 @@ export function ToolPane() {
     const observer = new MutationObserver(schedule)
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
     schedule()
-    return () => { observer.disconnect(); if (frameRef.current) cancelAnimationFrame(frameRef.current) }
+    return () => { observer.disconnect(); if (frameRef.current) cancelAnimationFrame(frameRef.current); frameRef.current = 0 }
   }, [])
 
   useEffect(() => {
@@ -171,7 +171,7 @@ export function ToolPane() {
               const Icon = item.icon
               const active = Boolean(item.activeTool) && item.activeTool === activeTool
               return (
-                <button key={item.label} type="button" role="menuitem" className={`tool-pane-item ${active ? 'active' : ''}`} aria-current={active ? 'true' : undefined} data-tip={item.label} onClick={() => { void item.run() }}>
+                <button key={item.label} type="button" role="menuitem" aria-label={item.label} className={`tool-pane-item ${active ? 'active' : ''}`} aria-current={active ? 'true' : undefined} data-tip={item.label} onClick={() => { void item.run() }}>
                   <Icon size={16} />
                   {open && <span>{item.label}</span>}
                 </button>
