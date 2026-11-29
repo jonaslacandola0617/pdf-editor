@@ -597,7 +597,24 @@ export default function App() {
     ))
   }
 
-  const deletePage = async () => {
+  // Page-structure operations run QPDF and can take a moment; search waits for them so it
+  // never reads the file from before the operation finished.
+  const structureOpRef = useRef<Promise<unknown>>(Promise.resolve())
+  const bytesRef = useRef<ArrayBuffer | null>(null)
+  useEffect(() => { bytesRef.current = bytes }, [bytes])
+  const hasDocument = Boolean(bytes)
+  useEffect(() => {
+    if (!hasDocument) return
+    const timer = window.setTimeout(() => { void import('./lib/security').then((module) => module.warmUpQpdf()) }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [hasDocument])
+  const trackStructure = <T,>(operation: () => Promise<T>) => {
+    const running = operation()
+    structureOpRef.current = running.catch(() => undefined)
+    return running
+  }
+
+  const deletePage = () => trackStructure(async () => {
     if (!bytes || pageCount <= 1) return
     pushHistory()
     const order = Array.from({ length: pageCount }, (_, index) => index)
@@ -608,9 +625,9 @@ export default function App() {
     setAnnotations(remapAnnotations(annotations, order))
     setCurrentPage(Math.min(currentPage, pageCount - 2))
     setSelectedPages(new Set())
-  }
+  })
 
-  const copyPage = async () => {
+  const copyPage = () => trackStructure(async () => {
     if (!bytes) return
     pushHistory()
     const next = await duplicatePage(bytes, currentPage)
@@ -632,9 +649,9 @@ export default function App() {
     setAnnotations([...nextAnnotations, ...duplicates])
     setCurrentPage(currentPage + 1)
     setSelectedPages(new Set())
-  }
+  })
 
-  const movePage = async (from: number, to: number) => {
+  const movePage = (from: number, to: number) => trackStructure(async () => {
     if (!bytes || from === to || to < 0 || to >= pageCount) return
     pushHistory()
     const order = Array.from({ length: pageCount }, (_, index) => index)
@@ -646,7 +663,7 @@ export default function App() {
     setAnnotations(remapAnnotations(annotations, order))
     setCurrentPage(to)
     setSelectedPages(new Set())
-  }
+  })
 
   const togglePageSelected = (index: number, checked: boolean) => {
     setSelectedPages((previous) => {
@@ -666,7 +683,7 @@ export default function App() {
     setStatus(`Rotated ${selectedPages.size} selected pages`)
   }
 
-  const bulkDelete = async () => {
+  const bulkDelete = () => trackStructure(async () => {
     if (!bytes || !selectedPages.size) return
     const actualPageCount = await getPageCount(bytes)
     const selected = new Set([...selectedPages].filter(index => index >= 0 && index < actualPageCount))
@@ -689,9 +706,9 @@ export default function App() {
     setCurrentPage(currentNew)
     setSelectedPages(new Set())
     setStatus('Selected pages deleted')
-  }
+  })
 
-  const bulkDuplicate = async () => {
+  const bulkDuplicate = () => trackStructure(async () => {
     if (!bytes || !selectedPages.size) return
     const actualPageCount = await getPageCount(bytes)
     const picked = new Set([...selectedPages].filter(index => index >= 0 && index < actualPageCount))
@@ -715,7 +732,7 @@ export default function App() {
     setCurrentPage(newPosition.get(Math.min(...picked)) ?? 0)
     setSelectedPages(new Set())
     setStatus(`Duplicated ${picked.size} ${picked.size === 1 ? 'page' : 'pages'}`)
-  }
+  })
 
   const sourceWithRotations = async () => {
     if (!bytes) return null
@@ -989,6 +1006,9 @@ export default function App() {
   }
 
   const searchPdf = useCallback(async () => {
+    await structureOpRef.current
+    await new Promise((resolve) => window.setTimeout(resolve, 60)) // let the new file commit
+    const bytes = bytesRef.current
     if (!bytes || !searchText.trim()) {
       setSearchMatches([])
       return

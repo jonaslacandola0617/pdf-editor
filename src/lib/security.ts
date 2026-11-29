@@ -17,6 +17,11 @@ async function getRunner() {
   return runnerPromise
 }
 
+/** Start the QPDF worker ahead of time so the first page operation is not slowed by WASM startup. */
+export function warmUpQpdf() {
+  void getRunner().catch(() => { runnerPromise = null })
+}
+
 async function runOne(bytes: ArrayBuffer, args: string[]) {
   const runner = await getRunner()
   const output = await runner.runOne({

@@ -7,9 +7,11 @@ import {
   PDFNumber,
   PDFRef,
   PDFString,
+  type PDFPage,
   StandardFonts,
   rgb,
 } from 'pdf-lib'
+import { drawVisualText, pageVisualGeometry } from './pdf'
 import { normalizeSafePdfUri } from './url-security'
 
 export type FormFieldKind = 'text' | 'checkbox' | 'dropdown' | 'list' | 'radio'
@@ -30,13 +32,17 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
 }
 
-function fieldRect(pageWidth: number, pageHeight: number, options: Pick<FormFieldCreateOptions, 'xPercent' | 'yPercent' | 'widthPercent' | 'heightPercent'>) {
-  const width = pageWidth * clamp(options.widthPercent / 100, 0.03, 0.95)
-  const height = pageHeight * clamp(options.heightPercent / 100, 0.02, 0.8)
-  const x = clamp(pageWidth * options.xPercent / 100, 0, Math.max(0, pageWidth - width))
-  const top = clamp(pageHeight * options.yPercent / 100, 0, Math.max(0, pageHeight - height))
-  const y = pageHeight - top - height
-  return { x, y, width, height }
+/** Percent-of-visible-page rectangle (from the reader's top-left) as a user-space box. */
+function fieldRect(page: PDFPage, options: Pick<FormFieldCreateOptions, 'xPercent' | 'yPercent' | 'widthPercent' | 'heightPercent'>) {
+  const view = pageVisualGeometry(page)
+  const width = view.width * clamp(options.widthPercent / 100, 0.03, 0.95)
+  const height = view.height * clamp(options.heightPercent / 100, 0.02, 0.8)
+  const left = clamp(view.width * options.xPercent / 100, 0, Math.max(0, view.width - width))
+  const top = clamp(view.height * options.yPercent / 100, 0, Math.max(0, view.height - height))
+  const bottom = view.height - top - height
+  const a = view.toUser(left, bottom)
+  const b = view.toUser(left + width, bottom + height)
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }
 }
 
 function uniqueFieldName(form: ReturnType<PDFDocument['getForm']>, requested: string) {
@@ -56,7 +62,7 @@ export async function addFormField(bytes: ArrayBuffer, options: FormFieldCreateO
   const form = pdf.getForm()
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const name = uniqueFieldName(form, options.name)
-  const rect = fieldRect(page.getWidth(), page.getHeight(), options)
+  const rect = fieldRect(page, options)
   const appearance = {
     ...rect,
     textColor: rgb(0.08, 0.08, 0.1),
@@ -135,7 +141,7 @@ export async function addUriLink(bytes: ArrayBuffer, options: {
   const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true })
   const pageIndex = clamp(Math.floor(options.pageIndex), 0, Math.max(0, pdf.getPageCount() - 1))
   const { page, annots } = ensureAnnots(pdf, pageIndex)
-  const rect = fieldRect(page.getWidth(), page.getHeight(), options)
+  const rect = fieldRect(page, options)
   const url = normalizeSafePdfUri(options.url)
   const link = pdf.context.obj({
     Type: 'Annot',
@@ -207,13 +213,8 @@ export async function addBatesNumbers(bytes: ArrayBuffer, options: {
     const value = `${prefix}${String(start + index).padStart(digits, '0')}${suffix}`
     const size = 8
     const width = font.widthOfTextAtSize(value, size)
-    page.drawText(value, {
-      x: Math.max(24, page.getWidth() - width - 28),
-      y: 18,
-      size,
-      font,
-      color: rgb(0.25, 0.25, 0.28),
-    })
+    const visible = pageVisualGeometry(page)
+    drawVisualText(page, value, { x: Math.max(24, visible.width - width - 28), y: 18 }, { size, font, color: rgb(0.25, 0.25, 0.28) })
   })
   return (await pdf.save({ useObjectStreams: true })).buffer as ArrayBuffer
 }

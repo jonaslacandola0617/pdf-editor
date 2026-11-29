@@ -8,6 +8,9 @@ import {
   PDFOptionList,
   PDFRadioGroup,
   PDFTextField,
+  type PDFFont,
+  type PDFPage,
+  type RGB,
 } from 'pdf-lib'
 import type { Annotation, FormFieldState, PdfMetadata, Point } from '../types'
 
@@ -218,6 +221,44 @@ function transformedAnnotationPoint(point: Point, ann: Annotation) {
   return { x: cx + dx, y: cy + dy }
 }
 
+/**
+ * Geometry of the page as the reader sees it: the crop box, rotated by /Rotate. `toUser`
+ * converts a point measured from the visible bottom-left corner into PDF user space, so text
+ * drawn with it appears upright and in the right corner on rotated or cropped pages.
+ */
+export function pageVisualGeometry(page: PDFPage) {
+  const { x, y, width, height } = page.getCropBox()
+  const rotation = ((Math.round(page.getRotation().angle / 90) * 90) % 360 + 360) % 360
+  const sideways = rotation % 180 !== 0
+  const toUser = (vx: number, vy: number) => {
+    if (rotation === 90) return { x: x + width - vy, y: y + vx }
+    if (rotation === 180) return { x: x + width - vx, y: y + height - vy }
+    if (rotation === 270) return { x: x + vy, y: y + height - vx }
+    return { x: x + vx, y: y + vy }
+  }
+  return { rotation, width: sideways ? height : width, height: sideways ? width : height, toUser }
+}
+
+/** Draw text at a visual position (baseline-left), upright for the reader, optionally tilted. */
+export function drawVisualText(
+  page: PDFPage,
+  text: string,
+  at: { x: number; y: number },
+  options: { size: number; font: PDFFont; color: RGB; opacity?: number; tilt?: number },
+) {
+  const geometry = pageVisualGeometry(page)
+  const origin = geometry.toUser(at.x, at.y)
+  page.drawText(text, {
+    x: origin.x,
+    y: origin.y,
+    size: options.size,
+    font: options.font,
+    color: options.color,
+    opacity: options.opacity,
+    rotate: degrees(geometry.rotation + (options.tilt ?? 0)),
+  })
+}
+
 export async function addWatermark(
   bytes: ArrayBuffer,
   options: { text: string; opacity?: number; size?: number; angle?: number; color?: string; pageIndex?: number },
@@ -228,18 +269,20 @@ export async function addWatermark(
   const text = options.text || 'DRAFT'
   const size = Math.max(12, Math.min(144, options.size || 52))
   const color = hexToRgb(options.color || '#777777')
+  const tilt = options.angle ?? -35
+  const radians = (tilt * Math.PI) / 180
   for (const page of pages) {
-    const width = page.getWidth()
-    const height = page.getHeight()
+    const { width, height } = pageVisualGeometry(page)
     const textWidth = font.widthOfTextAtSize(text, size)
-    page.drawText(text, {
-      x: (width - textWidth) / 2,
-      y: height / 2,
-      size,
-      font,
-      color,
+    // Centre the text block on the visible page (the rotation pivots on the baseline start).
+    const lift = size * 0.3
+    const at = {
+      x: width / 2 - (textWidth / 2) * Math.cos(radians) + lift * Math.sin(radians),
+      y: height / 2 - (textWidth / 2) * Math.sin(radians) - lift * Math.cos(radians),
+    }
+    drawVisualText(page, text, at, {
+      size, font, color, tilt,
       opacity: Math.max(0.05, Math.min(0.9, options.opacity ?? 0.2)),
-      rotate: degrees(options.angle ?? -35),
     })
   }
   return (await pdf.save()).buffer as ArrayBuffer
@@ -266,17 +309,16 @@ export async function addHeaderFooter(
     .replaceAll('{pages}', String(total))
 
   pdf.getPages().forEach((page, index) => {
-    const width = page.getWidth()
-    const height = page.getHeight()
+    const { width, height } = pageVisualGeometry(page)
     if (options.header?.trim()) {
       const text = expand(options.header, index)
-      page.drawText(text, { x: 28, y: height - 24, size, font, color })
+      drawVisualText(page, text, { x: 28, y: height - 24 }, { size, font, color })
     }
     let footer = options.footer?.trim() ? expand(options.footer, index) : ''
     if (options.pageNumbers) footer = footer ? `${footer}    ${index + (options.startAt || 1)} / ${total}` : `${index + (options.startAt || 1)} / ${total}`
     if (footer) {
       const textWidth = font.widthOfTextAtSize(footer, size)
-      page.drawText(footer, { x: Math.max(28, (width - textWidth) / 2), y: 18, size, font, color })
+      drawVisualText(page, footer, { x: Math.max(28, (width - textWidth) / 2), y: 18 }, { size, font, color })
     }
   })
   return (await pdf.save()).buffer as ArrayBuffer
@@ -292,15 +334,15 @@ export async function addImageToPage(
   const page = pdf.getPage(pageIndex)
   const image = await embedImageFor(pdf, file)
   const natural = image.scale(1)
-  const pageWidth = page.getWidth()
-  const pageHeight = page.getHeight()
-  const targetWidth = pageWidth * Math.max(0.05, Math.min(0.95, options.widthPercent ?? 0.35))
+  const view = pageVisualGeometry(page)
+  const targetWidth = view.width * Math.max(0.05, Math.min(0.95, options.widthPercent ?? 0.35))
   const scale = targetWidth / natural.width
   const targetHeight = natural.height * scale
-  const x = Math.max(0, Math.min(pageWidth - targetWidth, pageWidth * (options.xPercent ?? 0.5) - targetWidth / 2))
-  const yTop = pageHeight * (options.yPercent ?? 0.5)
-  const y = Math.max(0, Math.min(pageHeight - targetHeight, pageHeight - yTop - targetHeight / 2))
-  page.drawImage(image, { x, y, width: targetWidth, height: targetHeight })
+  // Position in the reader's orientation (from the visible top-left), then map to user space.
+  const left = Math.max(0, Math.min(view.width - targetWidth, view.width * (options.xPercent ?? 0.5) - targetWidth / 2))
+  const bottom = Math.max(0, Math.min(view.height - targetHeight, view.height - view.height * (options.yPercent ?? 0.5) - targetHeight / 2))
+  const origin = view.toUser(left, bottom)
+  page.drawImage(image, { x: origin.x, y: origin.y, width: targetWidth, height: targetHeight, rotate: degrees(view.rotation) })
   return (await pdf.save()).buffer as ArrayBuffer
 }
 
