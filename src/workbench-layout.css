@@ -5,7 +5,6 @@
  *   - page navigation / zoom docked in a bottom status bar
  * Mobile keeps the sheet-based layout defined elsewhere. Colours come from theme.css tokens.
  */
-.sr-only-label { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 @media (min-width: 761px) {
   /* ---- Top bar: 52px ---- */
@@ -119,7 +118,6 @@ body.pdf-product-editor .forge-navigator .panel-heading { padding-left: 14px !im
 .multi-selected { outline-color: var(--ui-accent) !important; background: var(--ui-accent-soft) !important; }
 body.pdf-product-editor .thumbnail + *, body.pdf-product-editor .thumbnail-list .thumb-label, body.pdf-product-editor .thumbnail-list small { color: var(--ui-muted) !important; }
 body.pdf-product-editor .thumbnail.active + *, body.pdf-product-editor .thumbnail.active span { color: var(--ui-accent-deep) !important; }
-.fit-active { color: var(--ui-accent-deep) !important; }
 
 /* Document tools / object managers: active category must stay legible in both themes */
 .advanced-category-rail > button.active, .object-category-rail > button.active,

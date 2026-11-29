@@ -232,7 +232,6 @@ select:focus-visible,
 }
 .advanced-modal h2,.native-object-modal h2 { font-size:22px;letter-spacing:-.025em; }
 .advanced-modal header p,.native-object-modal header p,.advanced-card p { font-size:11.5px; }
-.advanced-grid { gap:10px; }
 .advanced-card { border-color:#292b31;background:#1b1c20;border-radius:13px;padding:14px; }
 .advanced-card h3 { font-size:13px; }
 .advanced-card input:not([type=range]),.advanced-card select { min-height:37px;font-size:12px; }
