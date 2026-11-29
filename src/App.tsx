@@ -123,6 +123,9 @@ function cloneSnapshot(snapshot: HistorySnapshot): HistorySnapshot {
   }
 }
 
+/** Status messages that are failures and must not go unnoticed. */
+const ERROR_STATUS = /could not|couldn't|unable to|failed|can.?t be|cannot|rejected|nothing was changed|not supported|must keep at least/i
+
 function remapAnnotations(annotations: Annotation[], order: number[]) {
   const map = new Map(order.map((oldIndex, newIndex) => [oldIndex, newIndex]))
   return annotations
@@ -217,6 +220,8 @@ export default function App() {
   const [extractOpen, setExtractOpen] = useState(false)
   const [extractRange, setExtractRange] = useState('1')
   const [status, setStatus] = useState('Ready')
+  // Errors are also shown as an alert: the status line is not visible on the home screen or in Edit mode.
+  const [errorAlert, setErrorAlert] = useState('')
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'changed'>('saved')
   const [dragPage, setDragPage] = useState<number | null>(null)
   const [textPrompt, setTextPrompt] = useState<TextPromptRequest | null>(null)
@@ -228,6 +233,13 @@ export default function App() {
   const refreshLibrary = useCallback(async () => {
     setDocuments(await listDocuments())
   }, [])
+
+  useEffect(() => {
+    if (!ERROR_STATUS.test(status)) return
+    setErrorAlert(status)
+    const timer = window.setTimeout(() => setErrorAlert(''), 10000)
+    return () => window.clearTimeout(timer)
+  }, [status])
 
   useEffect(() => {
     if (!nativeNotice) return
@@ -526,7 +538,10 @@ export default function App() {
       setStatus('Document loaded')
     } catch (error) {
       console.error(error)
-      setStatus(error instanceof Error ? error.message : 'Unable to open the selected file.')
+      const detail = error instanceof Error ? error.message : ''
+      if (/password/i.test(detail)) setStatus(detail)
+      else if (/invalid|corrupt|structure|header|parse|not a pdf|no pdf/i.test(detail) || !detail) setStatus('Could not open this file: it does not look like a valid PDF.')
+      else setStatus(`Could not open this file: ${detail}`)
     }
   }
 
@@ -855,7 +870,7 @@ export default function App() {
     }
   }
 
-  const applyNativeTextEdit = async () => {
+  const applyNativeTextEdit = () => trackStructure(async () => {
     if (
       !bytes || !nativeSelection || nativeBusy ||
       nativeDraft === nativeSelection.text || !nativeDraft.length
@@ -878,9 +893,9 @@ export default function App() {
     } finally {
       setNativeBusy(false)
     }
-  }
+  })
 
-  const deleteNativeText = async () => {
+  const deleteNativeText = () => trackStructure(async () => {
     if (!bytes || !nativeSelection || nativeBusy) return
     pushHistory()
     setNativeBusy(true)
@@ -898,7 +913,7 @@ export default function App() {
     } finally {
       setNativeBusy(false)
     }
-  }
+  })
 
   const prepareFinalPdf = useCallback(async () => {
     if (!bytes) throw new Error('No PDF is open.')
@@ -1053,6 +1068,8 @@ export default function App() {
   const changeFormField = async (field: FormFieldState, nextValue: string | string[] | boolean) => {
     if (!bytes) return
     pushHistory()
+    // Show the new value immediately; writing it into the PDF can take a moment on large files.
+    setFormFields((items) => items.map((item) => item.name === field.name ? { ...item, value: nextValue } : item))
     try {
       const next = await updateFormField(bytes, field, nextValue)
       setBytes(next)
@@ -1060,6 +1077,7 @@ export default function App() {
       setStatus('Form field updated')
     } catch (error) {
       console.error(error)
+      setFormFields(await readFormFields(bytes).catch(() => []))
       setStatus('This form field could not be changed.')
     }
   }
@@ -1285,9 +1303,17 @@ export default function App() {
     </div>
   )
 
+  const errorAlertView = errorAlert ? (
+    <div className="app-error-alert" role="alert">
+      <span>{errorAlert}</span>
+      <button type="button" aria-label="Dismiss message" onClick={() => setErrorAlert('')}>×</button>
+    </div>
+  ) : null
+
   if (!bytes || !pdf) {
     return (
       <>
+      {errorAlertView}
       <main className="welcome" onDragOver={(event) => event.preventDefault()} onDrop={dropFiles}>
         <div className="welcome-orb" />
         <header className="welcome-header">
@@ -1351,6 +1377,7 @@ export default function App() {
 
   return (
     <>
+    {errorAlertView}
     <main className="app-shell" onDragOver={(event) => event.preventDefault()} onDrop={dropFiles}>
       <header className="topbar">
         <div className="brand compact"><span className="brand-mark">P</span><span>PDF Forge</span></div>
