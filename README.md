@@ -24,7 +24,7 @@ Production: https://pdfforge.jonasl.online/
 
 ## Design
 
-Colours and type come from one token file, `src/theme.css` (dark by default, light via the appearance toggle). Older layer files still exist; new styling should use the `--ui-*` tokens rather than adding another override layer.
+Colours and type come from one token file, `src/theme.css` (dark by default, light via the appearance toggle). Older layer files still exist but have been pruned of dead rules and fully overridden declarations; new styling should use the `--ui-*` tokens (and `workbench-layout.css`) rather than adding another override layer.
 
 ## Workbench UX
 

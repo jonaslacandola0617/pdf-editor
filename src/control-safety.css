@@ -105,37 +105,16 @@
 }
 
 /* Tool/category rails are allowed to truncate, never stack words vertically. */
-.advanced-category-rail > button,
-.object-category-rail > button {
-  min-height: 54px !important;
-}
-
-.advanced-category-rail > button > span,
-.object-category-rail > button > span {
-  min-width: 0 !important;
-  overflow: hidden !important;
-}
-
-.advanced-category-rail strong,
-.object-category-rail strong {
-  display: block !important;
-  font-size: 12px !important;
-}
 
 .advanced-category-rail small,
 .object-category-rail small {
-  display: block !important;
   margin-top: 3px !important;
   opacity: .78 !important;
 }
 
 .advanced-tool-rail > button,
 .object-tool-rail > button {
-  width: 100% !important;
-  min-height: 44px !important;
   padding-inline: 10px !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
 }
 
 /* Action buttons should size to their content, not shrink to broken text. */

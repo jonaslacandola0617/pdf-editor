@@ -3,7 +3,7 @@
 .form-fill-widget { position: absolute; pointer-events: auto; box-sizing: border-box; }
 .form-fill-input, .form-fill-select {
   width: 100%; height: 100%; box-sizing: border-box; padding: 0 3px; margin: 0;
-  border: 1px solid transparent; border-radius: 2px;
+  border: 1px solid transparent;
   background: #e3ecff !important; color: #111 !important; /* opaque: hides the value painted on the canvas underneath */
   font-family: Helvetica, Arial, sans-serif; line-height: 1;
 }
@@ -11,6 +11,6 @@
 .form-fill-input:focus, .form-fill-select:focus {
   outline: none; border-color: #1a6bdc; background: #fff !important; box-shadow: 0 0 0 2px rgba(26, 107, 220, .35);
 }
-.form-fill-check { border: 1px solid transparent; border-radius: 2px; background: rgba(70, 130, 255, .10); cursor: pointer; padding: 0; }
+.form-fill-check { border: 1px solid transparent; background: rgba(70, 130, 255, .10); cursor: pointer; padding: 0; }
 .form-fill-check:hover { background: rgba(70, 130, 255, .22); }
 .form-fill-check:focus-visible { outline: 2px solid #1a6bdc; outline-offset: 1px; }

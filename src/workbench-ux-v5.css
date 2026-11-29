@@ -107,7 +107,6 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   min-height: 47px;
   padding: 7px 8px;
   border: 0;
-  border-radius: 2px;
   background: transparent;
   color: var(--forge-text);
   display: grid;
@@ -159,7 +158,6 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .annotation-transform-handle.rotate {
   left: 50%;
   top: -31px;
-  border-radius: 50%;
   transform: translateX(-50%);
   cursor: grab;
 }
@@ -188,7 +186,6 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 /* Focused Document Tools / Objects share one calm three-pane information model. */
 .advanced-focus-modal,
 .object-focus-modal {
-  width: min(1180px, calc(100vw - 42px)) !important;
   height: min(760px, calc(100dvh - 42px)) !important;
   max-height: none !important;
   padding: 0 !important;
@@ -225,73 +222,36 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: 225px 220px minmax(0, 1fr);
   overflow: hidden;
 }
 .advanced-category-rail,
 .object-category-rail {
   min-height: 0;
-  padding: 12px 10px;
-  overflow-y: auto;
   border-right: 1px solid rgba(255,255,255,.08);
   background: var(--forge-ink);
   color: #eee7dc;
 }
-.advanced-category-rail > button,
-.object-category-rail > button {
-  width: 100%;
-  min-height: 67px;
-  padding: 9px 9px;
-  border: 0;
-  border-left: 2px solid transparent;
-  background: transparent;
-  color: rgba(255,255,255,.56);
-  display: grid;
-  grid-template-columns: 24px minmax(0,1fr);
-  gap: 7px;
-  align-items: center;
-  text-align: left;
-}
-.object-category-rail > button { grid-template-columns: 20px 24px minmax(0,1fr); }
-.advanced-category-rail > button:hover,
-.object-category-rail > button:hover { background: rgba(255,255,255,.045); color: #fff; }
-.advanced-category-rail > button.active,
-.object-category-rail > button.active {
-  border-left-color: var(--forge-copper);
-  background: rgba(255,255,255,.06);
-  color: #fff;
-}
 .advanced-category-rail i,
 .object-category-rail i {
-  color: var(--forge-copper);
-  font: 500 11px/1 var(--forge-mono);
   font-style: normal;
 }
 .object-category-rail svg { color: var(--forge-copper); }
 .advanced-category-rail > button > span,
 .object-category-rail > button > span {
-  min-width: 0;
-  display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.advanced-category-rail strong,
-.object-category-rail strong { font-size: 12px; font-weight: 700; }
 .advanced-category-rail small,
 .object-category-rail small { color: rgba(255,255,255,.38); font-size: 12px; line-height: 1.4; }
 
 .advanced-tool-rail,
 .object-tool-rail {
   min-height: 0;
-  padding: 13px 10px;
-  overflow-y: auto;
   border-right: 1px solid var(--forge-line-strong);
   background: var(--forge-paper);
 }
 .advanced-tool-rail > div,
 .object-tool-rail > div {
-  padding: 5px 8px 13px;
-  display: flex;
   flex-direction: column;
   gap: 5px;
   border-bottom: 1px solid var(--forge-line);
@@ -306,41 +266,27 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .object-tool-rail > div > strong { font: 400 19px/1.05 var(--forge-display); }
 .advanced-tool-rail > button,
 .object-tool-rail > button {
-  width: 100%;
-  min-height: 43px;
-  padding: 7px 8px;
   border: 0;
   border-bottom: 1px solid var(--forge-line);
-  background: transparent;
-  color: var(--forge-muted);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
   font-size: 12px;
   font-weight: 650;
 }
-.advanced-tool-rail > button:hover,
-.object-tool-rail > button:hover { background: var(--forge-paper-low); color: var(--forge-text); }
 .advanced-tool-rail > button.active,
 .object-tool-rail > button.active {
   color: var(--forge-text);
   background: var(--forge-copper-soft);
   box-shadow: inset 2px 0 0 var(--forge-copper);
 }
-.advanced-tool-rail > button svg { color: var(--forge-copper); flex: 0 0 auto; }
+.advanced-tool-rail > button svg { color: var(--forge-copper); }
 
 .advanced-tool-pane,
 .object-tool-pane {
-  min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 26px clamp(24px, 3vw, 42px) 34px;
   background: var(--forge-paper-hi);
 }
 .advanced-tool-pane > header,
 .object-tool-pane > header {
-  min-height: 91px;
   padding: 0 0 20px;
   display: flex;
   align-items: flex-start;
@@ -368,8 +314,6 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .object-tool-pane header p {
   margin: 0;
   color: var(--forge-muted);
-  font-size: 12px;
-  line-height: 1.55;
 }
 .advanced-tool-content,
 .object-tool-content { max-width: 650px; padding-top: 22px; }
@@ -381,8 +325,6 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 .advanced-focus-form > p {
   margin: 0;
   color: var(--forge-muted);
-  font-size: 12px;
-  line-height: 1.65;
 }
 .advanced-focus-form label {
   display: flex;
@@ -404,20 +346,12 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
   font-size: 12px;
 }
 .advanced-focus-form button {
-  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--forge-line-strong);
-  border-radius: 2px;
-  background: var(--forge-paper);
-  color: var(--forge-text);
   font-size: 12px;
   font-weight: 650;
 }
 .advanced-focus-form button:hover { border-color: var(--forge-copper); background: var(--forge-paper-low); }
-.advanced-focus-form .danger-action {
-  border-color: color-mix(in srgb, var(--forge-red) 45%, var(--forge-line));
-  color: var(--forge-red);
-}
 .danger-focus {
   padding: 17px;
   border-left: 2px solid var(--forge-red);
@@ -491,7 +425,7 @@ body.pdf-product-editor .forge-editor-workbench.navigator-closed .forge-navigato
 }
 
 @media (max-width: 980px) and (min-width: 761px) {
-  .forge-editor-switch > button { min-width: 61px !important; font-size: 12px !important; }
+  .forge-editor-switch > button { font-size: 12px !important; }
   body.pdf-product-editor .top-actions .soft-btn { padding-inline: 9px !important; }
 }
 

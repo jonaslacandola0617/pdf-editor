@@ -26,19 +26,7 @@
 .product-command-layer,
 .product-command-layer * { box-sizing: border-box; }
 
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--pf-focus) !important;
-  outline-offset: 2px !important;
-}
-
 /* Replace the old marketing-like welcome with an actual workspace. */
-body.pdf-product-home .welcome {
-  background: var(--pf-bg) !important;
-  overflow: auto !important;
-}
 body.pdf-product-home .welcome > :not(.product-home-root):not(.forge-product-root):not(input[type="file"]) { display: none !important; }
 .product-home-bar nav button:hover { color: var(--pf-text-2); }
 .product-primary,
@@ -68,72 +56,38 @@ body.pdf-product-home .welcome > :not(.product-home-root):not(.forge-product-roo
 .product-tool-groups button:hover { background: rgba(255,255,255,.02); }
 
 /* Editor: mode first, tools second. */
-body.pdf-product-editor .topbar { position: relative; height: 62px !important; flex-basis: 62px !important; }
 .product-editor-modes > button:not(.product-command-trigger):hover { color: #d0d0d5; }
 .product-command-trigger:hover { color: #d0d0d5; }
 
 /* Legacy toolbar becomes a calm contextual strip instead of the primary navigation. */
-body.pdf-product-editor .editor-toolbar { min-height: 48px; border-bottom-color: var(--pf-line) !important; background: #121316 !important; }
-body.pdf-product-editor .editor-toolbar .tool-group { background: transparent !important; }
-body.pdf-product-editor .editor-toolbar .tool-group button { opacity: .34; transition: opacity .12s ease, background .12s ease, color .12s ease; }
-body.pdf-product-editor .editor-toolbar .tool-group button:hover,
-body.pdf-product-editor .editor-toolbar .tool-group button.active { opacity: 1; }
-body[data-pdf-mode="edit"] .editor-toolbar .tool-group button[title="Select"],
-body[data-pdf-mode="edit"] .editor-toolbar .tool-group button[title="Edit existing text"],
-body[data-pdf-mode="edit"] .editor-toolbar .tool-group button[title="Add text"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Select"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Sticky note"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Highlight"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Rectangle"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Redact"],
-body[data-pdf-mode="annotate"] .editor-toolbar .tool-group button[title="Draw"],
-body[data-pdf-mode="sign"] .editor-toolbar .tool-group button[title="Select"],
-body[data-pdf-mode="sign"] .editor-toolbar .tool-group button[title="Add text"],
-body[data-pdf-mode="sign"] .editor-toolbar .tool-group button[title="Signature"] { opacity: 1; }
-body.pdf-product-editor .workspace { background: #101114; }
-body.pdf-product-editor .document-stage { background: #101114 !important; }
-body.pdf-product-editor .page-scroll { background: #101114 !important; }
-body.pdf-product-editor .pdf-page { box-shadow: 0 5px 24px rgba(0,0,0,.26) !important; border-radius: 1px !important; }
+body.pdf-product-editor .editor-toolbar { border-bottom-color: var(--pf-line) !important; }
 
 /* Organize is a distinct page-management workspace, not a tiny thumbnail sidebar. */
-body[data-pdf-mode="organize"] .workspace { grid-template-columns: 52px minmax(0,1fr) !important; }
-body[data-pdf-mode="organize"] .left-panel { grid-column: 2; padding: 24px 28px !important; border-right: 0 !important; background: #111216 !important; }
-body[data-pdf-mode="organize"] .editor-column,
-body[data-pdf-mode="organize"] .right-panel { display: none !important; }
-body[data-pdf-mode="organize"] .left-panel .panel-heading { max-width: 1240px; margin: 0 auto 16px; }
-body[data-pdf-mode="organize"] .left-panel .panel-heading h3 { font-size: 20px !important; }
-body[data-pdf-mode="organize"] .page-actions-grid,
-body[data-pdf-mode="organize"] .page-select-toolbar,
-body[data-pdf-mode="organize"] .bulk-page-actions { max-width: 1240px; margin-left: auto; margin-right: auto; }
-body[data-pdf-mode="organize"] .page-actions-grid { display: flex !important; justify-content: flex-start; gap: 6px !important; margin-bottom: 14px !important; }
-body[data-pdf-mode="organize"] .page-actions-grid button { width: auto !important; min-width: 100px; height: 34px !important; }
-body[data-pdf-mode="organize"] .thumbnail-list { max-width: 1240px; margin: 18px auto 0; display: grid !important; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 14px !important; align-items: start !important; }
-body[data-pdf-mode="organize"] .thumb-drag-wrap { position: relative; min-width: 0; border: 1px solid var(--pf-line); border-radius: 10px; background: #15161a; padding: 8px; }
+body[data-pdf-mode="organize"] .page-actions-grid { justify-content: flex-start; margin-bottom: 14px !important; }
+body[data-pdf-mode="organize"] .thumbnail-list { margin: 18px auto 0; align-items: start !important; }
 body[data-pdf-mode="organize"] .thumb-drag-wrap:hover { border-color: var(--pf-line-strong); background: #191a1f; }
-body[data-pdf-mode="organize"] .thumb-drag-wrap.multi-selected { border-color: rgba(255,100,69,.5); background: var(--pf-accent-soft); }
-body[data-pdf-mode="organize"] .thumbnail { width: 100% !important; padding: 8px !important; }
+body[data-pdf-mode="organize"] .thumbnail { width: 100% !important; }
 body[data-pdf-mode="organize"] .thumb-sheet canvas { max-width: 100% !important; max-height: 230px !important; }
 body[data-pdf-mode="organize"] .page-select-check { z-index: 3; }
 
 /* Native text editing stays on-page. Workbench panel visibility is controlled by React state. */
 
 /* Quick Actions */
-.product-command-layer { position: fixed; inset: 0; z-index: 300; display: grid; place-items: start center; padding-top: min(18vh, 150px); background: rgba(5,6,8,.53); backdrop-filter: blur(4px); }
-.product-command-palette { width: min(620px, calc(100vw - 28px)); max-height: min(620px, 68vh); overflow: hidden; border: 1px solid rgba(255,255,255,.14); background: #1b1c20; border-radius: 13px; box-shadow: 0 28px 80px rgba(0,0,0,.5); }
-.product-command-search { height: 52px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border-bottom: 1px solid var(--pf-line); color: #8a8a93; }
-.product-command-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: #f1f1f3; font-size: 14px; }
+.product-command-palette { max-height: min(620px, 68vh); overflow: hidden; }
+.product-command-search { height: 52px; display: flex; align-items: center; gap: 9px; padding: 0 12px; }
+.product-command-search input { flex: 1; min-width: 0; border: 0; font-size: 14px; }
 .product-command-search input::placeholder { color: #6c6c75; }
-.product-command-search button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #777780; display: grid; place-items: center; }
+.product-command-search button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center; }
 .product-command-search button:hover { background: #27282d; color: #d8d8dd; }
 .product-command-results { max-height: 430px; overflow: auto; padding: 6px; }
-.product-command-results > button { width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; }
+.product-command-results > button { width: 100%; padding: 8px 10px; border: 0; background: transparent; align-items: center; justify-content: space-between; text-align: left; }
 .product-command-results > button:hover { background: #27282d; }
 .product-command-results > button > span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .product-command-results strong { font-size: 12px; }
-.product-command-results small { color: #797982; font-size: 10.5px; line-height: 1.4; }
+.product-command-results small { font-size: 10.5px; line-height: 1.4; }
 .product-command-results kbd,
-.product-command-palette footer kbd { border: 1px solid var(--pf-line); background: #232429; border-radius: 4px; color: #83838c; padding: 2px 5px; font: 600 9px/1.3 inherit; white-space: nowrap; }
-.product-command-palette footer { height: 34px; border-top: 1px solid var(--pf-line); display: flex; align-items: center; justify-content: space-between; padding: 0 11px; color: #62626b; font-size: 9px; }
+.product-command-palette footer kbd { border: 1px solid var(--pf-line); padding: 2px 5px; font: 600 9px/1.3 inherit; white-space: nowrap; }
+.product-command-palette footer { height: 34px; border-top: 1px solid var(--pf-line); display: flex; align-items: center; justify-content: space-between; padding: 0 11px; font-size: 9px; }
 .product-command-palette footer span { display: inline-flex; align-items: center; gap: 5px; }
 .product-command-empty { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #66666f; text-align: center; }
 .product-command-empty strong { color: #aaaab2; }
@@ -153,7 +107,6 @@ body[data-pdf-mode="organize"] .page-select-check { z-index: 3; }
   .product-recent-grid,
   .product-tool-groups { grid-template-columns: 1fr; }
   .product-editor-modes { left: 50%; top: 72px; transform: translateX(-50%); }
-  body.pdf-product-editor .editor-toolbar { padding-top: 42px !important; min-height: 88px !important; height: auto !important; }
 }
 
 @media (max-width: 760px) {
@@ -181,7 +134,6 @@ body[data-pdf-mode="organize"] .page-select-check { z-index: 3; }
   .product-editor-modes::-webkit-scrollbar { display: none; }
   .product-editor-modes > button:not(.product-command-trigger) { flex: 0 0 auto; min-height: 34px; }
   .product-command-trigger { margin-left: auto; flex: 0 0 auto; min-height: 34px; }
-  body.pdf-product-editor .editor-toolbar { padding-top: 45px !important; }
   body[data-pdf-mode="organize"] .workspace { grid-template-columns: 46px minmax(0,1fr) !important; }
   body[data-pdf-mode="organize"] .left-panel { display: block !important; position: static !important; width: auto !important; height: auto !important; transform: none !important; padding: 18px 12px 80px !important; }
   body[data-pdf-mode="organize"] .thumbnail-list { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px !important; }
