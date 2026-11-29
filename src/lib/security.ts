@@ -28,6 +28,14 @@ async function runOne(bytes: ArrayBuffer, args: string[]) {
   return output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer
 }
 
+/**
+ * Rewrite a PDF through QPDF so objects that are no longer reachable from the page tree
+ * (for example the original content of an edited or redacted page) are not carried along.
+ */
+export async function rewritePdf(bytes: ArrayBuffer) {
+  return runOne(bytes, ['--object-streams=generate', '--', 'input.pdf', 'output.pdf'])
+}
+
 export async function optimizePdf(bytes: ArrayBuffer) {
   return runOne(bytes, [
     '--object-streams=generate',

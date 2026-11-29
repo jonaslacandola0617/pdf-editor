@@ -53,7 +53,7 @@ import {
   rotatePdfPages,
   updateFormField,
 } from './lib/pdf'
-import { deleteNativeTextObject, pickNativeTextObject, replaceNativeTextObject } from './lib/pdfium-edit'
+import { deleteNativeTextObject, pickNativeTextObject, replaceNativeTextObjectDetailed } from './lib/pdfium-edit'
 import { pdfjsLib, retirePdfDocument, type PDFDocumentProxy } from './lib/pdfjs'
 import { secureRedactPdf } from './lib/redaction'
 import { embedNativeNotes } from './lib/pdf-notes'
@@ -191,6 +191,7 @@ export default function App() {
   const [annotations, setAnnotations] = useState<Annotation[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nativeSelection, setNativeSelection] = useState<NativeTextSelection | null>(null)
+  const [nativeNotice, setNativeNotice] = useState('')
   const [nativeDraft, setNativeDraft] = useState('')
   const [nativeBusy, setNativeBusy] = useState(false)
   const [tool, setTool] = useState<Tool>('select')
@@ -227,6 +228,12 @@ export default function App() {
   const refreshLibrary = useCallback(async () => {
     setDocuments(await listDocuments())
   }, [])
+
+  useEffect(() => {
+    if (!nativeNotice) return
+    const timer = window.setTimeout(() => setNativeNotice(''), 7000)
+    return () => window.clearTimeout(timer)
+  }, [nativeNotice])
 
   useEffect(() => {
     void refreshLibrary()
@@ -814,12 +821,13 @@ export default function App() {
     setNativeBusy(true)
     setStatus('Updating existing PDF text…')
     try {
-      const next = await replaceNativeTextObject(bytes, nativeSelection, nativeDraft)
+      const { bytes: next, notice } = await replaceNativeTextObjectDetailed(bytes, nativeSelection, nativeDraft)
       setBytes(next)
       setSearchMatches([])
       setNativeSelection(null)
       setNativeDraft('')
-      setStatus('Existing PDF text updated')
+      setStatus(notice || 'Existing PDF text updated')
+      setNativeNotice(notice || 'Existing PDF text updated')
     } catch (error) {
       console.error(error)
       setStatus(error instanceof Error ? error.message : 'Could not update this PDF text object.')
@@ -1597,7 +1605,9 @@ export default function App() {
               {tool === 'editText' && (
                 nativeBusy
                   ? 'Loading PDF text engine…'
-                  : nativeSelection
+                  : !nativeSelection && nativeNotice
+                    ? nativeNotice
+                    : nativeSelection
                     ? 'Edit the selected PDF text directly on the page'
                     : 'Click existing text to edit it directly on the page'
               )}

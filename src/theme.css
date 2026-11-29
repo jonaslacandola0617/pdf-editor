@@ -187,3 +187,43 @@ body.pdf-product-editor .search-box { background: var(--ui-raised) !important; b
   .mobile-workspace-bar button { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; }
   body.pdf-product-editor .floating-nav { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* Status/hint toast must never cover page content: dock it above the zoom bar. */
+body.pdf-product-editor .stage-top-hint {
+  top: auto !important;
+  bottom: 74px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: min(620px, calc(100% - 32px)) !important;
+  text-align: center;
+  z-index: 40;
+}
+@media (max-width: 760px) {
+  body.pdf-product-editor .stage-top-hint { bottom: calc(126px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ---- Context toolbar: never crush labels; collapse to icons when the canvas gets narrow ---- */
+body.pdf-product-editor .forge-editor-workbench .editor-column { container-type: inline-size; container-name: editor; }
+body.pdf-product-editor .forge-context-bar > .soft-btn,
+body.pdf-product-editor .forge-context-bar > .advanced-tools-button,
+body.pdf-product-editor .forge-context-bar > .native-objects-button,
+body.pdf-product-editor .forge-context-bar .forge-inspector-toggle,
+body.pdf-product-editor .forge-context-bar .forge-navigator-toggle { flex: 0 0 auto !important; white-space: nowrap !important; }
+body.pdf-product-editor .forge-context-bar .search-box { flex: 1 1 150px !important; min-width: 110px !important; max-width: 250px !important; width: auto !important; }
+@container editor (max-width: 980px) {
+  body.pdf-product-editor .forge-context-bar > .soft-btn,
+  body.pdf-product-editor .forge-context-bar > .advanced-tools-button,
+  body.pdf-product-editor .forge-context-bar > .native-objects-button {
+    font-size: 0 !important; /* icon only; the label remains the accessible name */
+    width: 40px !important; min-width: 40px !important; padding: 0 !important;
+    justify-content: center;
+  }
+  body.pdf-product-editor .forge-context-bar > .soft-btn svg,
+  body.pdf-product-editor .forge-context-bar > .advanced-tools-button svg,
+  body.pdf-product-editor .forge-context-bar > .native-objects-button svg { width: 18px !important; height: 18px !important; margin: 0 !important; }
+}
+@container editor (max-width: 760px) {
+  body.pdf-product-editor .forge-context-bar .tool-group button { padding-inline: 8px !important; }
+  body.pdf-product-editor .forge-context-bar .tool-group button > span:not(.signature-icon) { display: none !important; }
+}
